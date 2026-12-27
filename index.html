@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>口袋地牢 · 深渊远征｜v0.2.2 试玩修复版</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>口袋地牢 · 深渊远征｜v0.3 异相地窟 · 试玩版</title>
 <link rel="preload" as="image" type="image/webp" href="assets/cover-phone.webp" media="(max-width:1000px) and (max-aspect-ratio:3/4)" fetchpriority="high">
 <link rel="preload" as="image" type="image/webp" href="assets/cover-wide.webp" media="not all and (max-width:1000px) and (max-aspect-ratio:3/4)" fetchpriority="high">
 <style>
@@ -94,11 +94,11 @@ body[data-zone="4"]{background-color:#5a386b;background-blend-mode:normal,lumino
 @media(orientation:portrait) and (max-width:1000px){#home .start>[role=status]{height:295px}}
 @media(max-height:665px),(max-width:370px){#home .start>[role=status]{height:263px}}
 @media(max-height:500px) and (orientation:landscape){#home .start>[role=status]{height:182px}}
-</style></head>
+</style><link rel="stylesheet" href="style.css?v=0301"></head>
 <body><div id="home"><section class="start"><h1>口袋地牢</h1><div class="edition">深渊远征</div><p role="status">正在准备营地…</p></section></div><header><div class="logo"><svg viewBox="0 0 36 40" stroke-width="2"><path d="M18 2 32 8v14L18 37 4 22V8Z" fill="#17202d"/><path d="m18 6 5 10-5 17-5-17Z" fill="#bd8d48"/><path d="m7 13 11 6 11-6M8 19l10 6 10-6"/></svg>口袋地牢<small>深渊远征</small></div><nav><button class="icon" id="pack" aria-label="行囊"></button><button class="icon" id="sound" aria-label="切换声音"></button><button class="icon" id="book" aria-label="玩法图鉴"></button><button class="icon" id="pause" aria-label="暂停设置"></button></nav></header>
 <main><div class="bar"><div><span id="hearts"></span><span id="shield"></span></div><div class="location"><small id="floor"></small><strong id="title"></strong></div><div class="stat"><span id="turn" class="num"></span><svg viewBox="0 0 16 16" class="coin" stroke="none" style="stroke:none"><path fill="#9b5a23" d="M5 1h6v2h2v2h2v7h-2v2h-2v1H5v-1H3v-2H1V5h2V3h2z"/><path fill="#ffcd52" d="M5 1h6v2h2v2h1v6h-2v2H4v-2H2V5h1V3h2z"/><path fill="#c17a27" d="M6 3h4v2h2v5h-2v2H6v-2H4V5h2z"/><path fill="#ffe983" d="M7 5h2v5H7zM3 4h3v2H3z"/></svg><span id="money"></span></div></div>
 <div id="wrap"><canvas id="board" width="256" height="256" aria-label="地牢，点击相邻格子移动或踢击"></canvas><div id="pop"></div><button class="primary" id="go"></button></div>
 <div id="hint" aria-live="polite"></div><div id="loadout"></div><div id="belt"></div><footer><div class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>移动 / 踢击</span></div><div class="keys"><kbd>空格</kbd><span>等待</span></div><div class="keys"><kbd>长按</kbd><span>预览</span></div></footer><div class="pad"></div></main>
 <div class="shade" hidden><section class="dialog" role="dialog" aria-modal="true"></section></div>
-<script defer src="rules.js"></script><script defer src="art.js"></script><script defer src="icons.js"></script><script defer src="game.js"></script></body></html>
+<script defer src="rules.js?v=0301"></script><script defer src="art.js?v=0301"></script><script defer src="icons.js?v=0301"></script><script defer src="vault.js?v=0301"></script><script defer src="mix.js?v=0301"></script><script defer src="game.js?v=0301"></script></body></html>
 

@@ -7,7 +7,7 @@ const relics=[
 ['煤油灯芯','爆炸对敌人多造成 1 点伤害。'],['黑铁面罩','每房挡下第一次爆炸。'],['引火石','每房第一脚踢出的桶落地就炸。'],
 ['锈齿夹','每房首次触发地刺，四邻敌人受 1 点伤害。'],['烙印','敌人误伤同伴时多造成 1 点伤害。'],['破甲锥','每房首次踢中敌人多造成 1 点伤害。'],
 ['余烬瓶','每房首次一脚双杀，回复 1 点生命。'],['骨板','每房首次撞杀获得 1 点临时护盾。'],['旧军粮','生命上限加 1，立即回复 2 点生命。'],
-['淬火','下一脚命中炉心多造成 1 点伤害。'],['护符','每次进入首领房获得 1 点护盾。'],['轻钢靴','首次踢中炉心后，免疫下一次伤害。']];
+['淬火','下一脚命中炉心多造成 1 点伤害。'],['护符','首领房获得 1 盾，轻松难度每房生效。'],['轻钢靴','首次踢中炉心后，免疫下一次伤害。']];
 const D={u:[0,-1],l:[-1,0],r:[1,0],d:[0,1],x:[0,0]},dirs=['u','l','r','d'];
 const templates=[
 ['p24 z34 t54 o64 z65 c63','p25 z45 z62 o35 t55 w43 c36','p43 z42 z36 o46 t24 w54 c47'],
@@ -40,10 +40,19 @@ const items=[
  ['不灭石','背包中保留时，自动抵挡一次致命伤，保留 1 点生命。'],
  ['幻影镜','令距你最近的普通怪受到 2 点伤害，并取消本回合出招。']
 ];
+weapons.push(['炉钳靴','稀有','行囊开启短踢后，每房首次踢桶只推一格。','一脚引爆三个桶'],['倒钩护胫','史诗','行囊开启倒钩后，首次撞墙令普通怪反弹一格。','利用钩索令敌人踏刺三次']);
+items.push(['碎岩钉','击碎相邻裂墙。'],['返风铃','依次向外推开四邻普通敌人。'],['空壳诱饵','选择相邻空地，吸引下一次普通敌人的新锁定。'],['熄火砂','免费熄灭相邻桶的引信。']);
+relics.push(['回弹铆钉','每房首次将存活的普通怪踢撞墙，令它反弹一格。'],['碎石袋','每房首次踢破裂墙，对墙后敌人造成1点伤害。'],['短引线','每房首次踢桶落在地刺旁，立即引爆。'],['隔热披肩','每房首次连爆后获得1点护盾。'],['追猎印','首次被友伤的普通怪下次被踢多退一格。'],['哑铃','每房首次借刀击杀后令攻击者休整一拍。']);
 const terrain={f:['岩浆','进入损失 1 点生命，怪物损失 2 点'],i:['冰面','沿进入的方向多滑一格'],m:['毒沼','进入造成 1 点伤害，怪物停下'],v:['裂隙','成对出现，出口空闲时立即传送']};
 Object.entries(terrain).forEach(([k,v])=>names[k]=v[0]);
+function sample(){
+ const g=create(1,42);g.room=9;g.route[9]=[0,0];g.sample=true;
+ g.bag=[7,8];return loadRoom(g,'p36 o46 g66 b63 j86 w54')
+}
+Object.assign(names,{j:'引火工',k:'钩索狱卒',r:'霜壳兽',n:'骸灯祭司',d:'负棺行者',e:'裂隙织者',g:'泄压炉阀',l:'骨灯',q:'镜柱',y:'残骸'});
+const specials='jkrnde';
 function isBoss(g){return g.mode?(g.room+1)%5===0:g.room===6}
-function label(g){return g.mode?(isBoss(g)?lords[g.zone]:zones[g.zone]):rooms[g.room]}
+function label(g){return g.mode?(isBoss(g)?bossName(g):zones[g.zone]):rooms[g.room]}
 function create(mode,seed,weapon=0,up=[],difficulty=1,tutorial=false){
  let g=start(seed,tutorial&&!mode);g.mode=mode;g.weapon=weapon;g.up=up;g.diff=difficulty;
  g.max=g.hp=5+Number(up.includes(0))+[2,0,-1][difficulty]-Number(weapon===6);
@@ -52,6 +61,8 @@ function create(mode,seed,weapon=0,up=[],difficulty=1,tutorial=false){
 }
 
 function tactical(g){return g.diff>0&&!(g.intro&&g.room===0)}
+function bossName(g){return lords[g.bossId??g.zone]||lords[0]}
+function normal(u){return !!u&&!['p','o','b'].includes(u.k)}
 function care(g){return tactical(g)?1:2}
 // Absolute turn prevents previews, re-planning and saves from consuming shield recovery.
 const guardWait=(g,u)=>u.k==='h'?Math.max(0,(u.shieldReady||0)-g.local):0;
@@ -59,6 +70,84 @@ function blocks(g,u){
  if(!u?.act?.brace||g.freeze||guardWait(g,u))return false;
  const front=add(u,u.act.d),p=g.units[0];
  return eq(p,front)||(eq(p,add(u,u.act.d,2))&&!wall(g,front)&&!at(g,front));
+}
+function decorate(g){
+ if(g.room<4)return; // retain opening formations
+ const c=(g.n+1)/2;
+ if(isBoss(g)){
+  if(g.bossId===2||g.bossId===3||g.bossId===4){
+    let k=['','','w','l','q'][g.bossId];
+    for(let [i,x] of [c-1,c+1].entries())g.tiles.push({id:84+i,k,x,y:c+1,lit:!i,hits:0})
+  }
+  return
+ }
+ // Preserve the old formation and RNG progression, rotate a twelve-card deck.
+ const card=(g.seed%12+g.room*5)%12;
+ // Three geometries in each family; rotate the entire room after staging below.
+ g.layoutName=['引爆','借刀','位移','破障'][Math.floor(card/3)]+' · '+(card%3+1);
+ g.layout=card;
+ const t=g.tiles.find(t=>t.k==='w');
+ const m=g.units.filter(normal);
+ if(g.mode===2&&g.mod==='narrow'&&m.length>2){
+   g.units.splice(g.units.indexOf(m.pop()),1);
+   if(t)t.k='c'
+   const slots=[];
+   for(let y=1;y<=g.n;y++)for(let x=1;x<=g.n;x++){
+    let q={x,y};
+    if(near(q,g.units[0])>=3&&!tile(g,q)&&!at(g,q)&&g.tiles.every(v=>!['w','c'].includes(v.k)||Math.max(Math.abs(v.x-x),Math.abs(v.y-y))>1))slots.push(q)
+   }
+   if(slots.length)g.tiles.push({...slots[(g.seed+g.room)%slots.length],id:87,k:'c'})
+ }
+ if(t&&(g.mode===2&&g.mod==='barrel'||card<3&&g.mod!=='narrow')){
+   g.tiles.splice(g.tiles.indexOf(t),1);
+   g.units.push({...t,k:'o',hp:1,open:0,cool:0,face:1})
+ }
+ if(t&&card>=9&&t.k==='w')t.k='c';
+ if(card>=3&&card<6&&!m.some(v=>v.k==='s'||v.k==='a')){
+   m[m.length-1].k='s'
+ }
+ if(card>=6&&card<9){
+  const traps=g.tiles.filter(v=>v.k==='t');
+  const anchor=m[0];
+  const to=dirs.map(d=>add(anchor,d,2)).find(q=>!wall(g,q)&&!at(g,q)&&!tile(g,q)&&near(q,g.units[0])>=2);
+  if(traps.length&&to)Object.assign(traps[0],to)
+ }
+ for(let i=0;i<card%3;i++){
+   for(const v of g.units.concat(g.tiles)){
+    let x=v.x;v.x=g.n+1-v.y;v.y=x
+   }
+ }
+ 
+ let k=['k','j','r','nd'[g.room%2],'e'][g.zone];
+ if(g.zone===1&&g.room%2)k='k';
+ if(g.zone===3)k=g.room%2?'n':'d';
+ let u=m.find(v=>v.k==='z')||m[m.length-1];if(!u)return;
+ u.k=k;
+ if(k==='k'||k==='r'){
+   let f=m.find(v=>v.x===g.units[0].x||v.y===g.units[0].y);
+   if(f&&u!==f){[u.x,f.x]=[f.x,u.x];[u.y,f.y]=[f.y,u.y]}
+ }
+ if(k==='j'){
+  // Prefer a clear line to a barrel by swapping places with an existing ally.
+  const f=m.find(q=>dirs.some(d=>ray(g,q,d).some(x=>at(g,x)?.k==='o')));
+  if(f&&u!==f){[u.x,f.x]=[f.x,u.x];[u.y,f.y]=[f.y,u.y]}
+  if(!f){
+    let barrel=g.units.find(v=>v.k==='o');
+    let to=dirs.map(d=>add(u,d)).find(q=>!at(g,q)&&!tile(g,q)&&inside(q,g.n)&&near(q,g.units[0])>=3);
+    if(to&&barrel)Object.assign(barrel,to)
+  }
+ }
+ if(k==='n'){
+  const q=dirs.map(d=>add(u,d)).find(v=>!wall(g,v)&&!tile(g,v)&&!at(g,v));
+  if(q)g.tiles.push({...q,k:'y',id:88});
+ }
+ if(k==='e'){
+  const portal=g.tiles.find(t=>t.k==='v');
+  if(portal){
+   let f=m.find(v=>v!==u),q=dirs.map(d=>add(portal,d)).find(v=>!wall(g,v)&&!tile(g,v)&&!at(g,v)&&near(v,g.units[0])>=3);
+   if(f&&q)Object.assign(f,q)
+  }
+ }
 }
 function stair(g){
  const n=g.n,c=(n+1)/2,roll=k=>Math.floor(rand(g)*k);
@@ -72,7 +161,7 @@ function stair(g){
  if(isBoss(g)){
  place('b',c,c);place('o',c-2,c);place('o',c+2,c);place('c',2,2);place('c',n-1,n-1);
  if(tactical(g)){place('s',c+3,c+2);if(g.diff===2||g.room>=9)place('a',c-3,c+1)}
- if(g.zone){let k='tfimv'[g.zone];place(k,2,n-1);place(k,n-1,2)}
+ if(g.zone){let k='tfimv'[g.bossId];place(k,2,n-1);place(k,n-1,2)}
  }else{
  // Keep an open cross at spawn and open paths between all stone columns.
  function randomPlace(k,min=2){
@@ -107,7 +196,7 @@ function stair(g){
 }
 function pull(g,d){
  if(g.weapon!==4||d==='x'||wall(g,add(g.units[0],d))||at(g,add(g.units[0],d)))return;
- let u=at(g,add(g.units[0],d,2));if(u&&'zash'.includes(u.k))return u
+ let u=at(g,add(g.units[0],d,2));if(normal(u))return u
 }
 function supplies(g){
  let sel=()=>Math.floor(rand(g)*items.length),kind=['流浪商人','遗忘祭坛','密室宝箱'][g.room%3];
@@ -128,9 +217,17 @@ function trade(g,choice){
  }
  g.camp=null;return true
 }
-function applyItem(g,index,visual=true){
+function applyItem(g,index,visual=true,dir){
  if(g.phase!=='play'||!Number.isInteger(index)||index<0||index>=g.bag.length)return null;
  let id=g.bag[index],p=g.units[0];
+ if(id>=7){
+ if(id!==8&&!dirs.includes(dir))return null;
+ let q=id===8?p:add(p,dir),t=tile(g,q),o=at(g,q);
+ if(id===7&&t?.k!=='c'||id===8&&!dirs.some(d=>normal(at(g,add(p,d))))||id===9&&(wall(g,q)||t||o)||id===10&&!(o?.k==='o'&&o.fuse))return null;
+ g.bag.splice(index,1);
+ if(id===10){o.fuse=0;return {events:[],chain:0,loss:0,earned:0,notes:['引信已熄灭']}}
+ return step(g,'x',visual,id,dir)
+ }
  if(id===5||(id===4&&g.hp===g.max)||(id===2&&g.freeze))return null;
  if(id===0||id===6){
  let targets=foes(g).filter(u=>u.k!=='b'||(id===0&&u.open));
@@ -155,12 +252,20 @@ function start(seed=Date.now(),intro=true,armor=false){
  if(intro)g.route[0]=[0,0];g.route.push([0,0]);return loadRoom(g);
 }
 function loadRoom(g,custom){
- let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;g.taken=0;g.freeze=false;g.camp=null;g.units=[];g.tiles=[];g.local=0;g.used={};g.shield=g.relics.includes(13)&&(!tactical(g)||isBoss(g))?1:0;g.phase='play';g.choices=[];g.earned=0;
+ let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;if(g.sample&&g.room===9)g.n=9;
+ g.bossId=g.mode===1&&g.room===14&&g.branch==='bone'?3:g.zone;g.taken=0;g.freeze=false;g.camp=null;g.units=[];g.tiles=[];g.local=0;g.used={};g.shield=g.relics.includes(13)&&(!tactical(g)||isBoss(g))?1:0;g.phase='play';g.choices=[];g.earned=0;
  if(g.up.includes(1)&&g.room%5===0)g.shield++;
- if(g.mode&&!custom){stair(g);plan(g);return g}
+ if(g.mode&&!custom){
+ g.layout=null;g.layoutName='';stair(g);decorate(g);
+ if(isBoss(g)&&g.bossId===1){
+ const c=(g.n+1)/2;
+ [c-3,c+3].forEach((x,i)=>g.tiles.push({id:80+i,k:'g',x,y:c}))
+ }
+ plan(g);return g
+ }
  (custom||templates[g.room][idx]).split(' ').forEach(([k,x,y],id)=>{
  x=+x;y=+y;for(let n=0;n<rot;n++)[x,y]=[8-y,x];
- let hp={p:g.hp,z:2,s:2,h:3,a:3,b:6,o:1}[k];
+ let hp={p:g.hp,z:2,s:2,h:3,a:3,b:6,o:1}[k]||(specials.includes(k)?2:0);
  if(hp)g.units.push({k,x,y,id,hp,face:x>4?-1:1,open:0,cool:0});
  else g.tiles.push({k,x,y,id});
  });plan(g);return g;
@@ -180,27 +285,81 @@ function shootPosition(g,u,p){
  let score=q=>Math.abs(near(q,p)-4)-((q.x===p.x||q.y===p.y)?6:0)+Number(near(q,p)<2)*7;
  return cells.sort((a,b)=>score(a)-score(b))[0];
 }
+function ray(g,u,d){
+ let cells=[];
+ for(let i=1;i<g.n;i++){let c=add(u,d,i);if(wall(g,c))break;cells.push(c);if(at(g,c))break}
+ return cells
+}
 function plan(g){
- let p=g.units[0];
+ const lure=g.bait;delete g.bait;
  for(let u of foes(g)){
+ let p=lure&&normal(u)?lure:g.units[0];
  u.face=p.x<u.x?-1:1;
  let dx=p.x-u.x,dy=p.y-u.y,dist=near(p,u),h=Math.abs(dx)>=Math.abs(dy),d=h?(dx>0?'r':'l'):(dy>0?'d':'u');
  let a=u.act={type:'rest',cells:[],d};
  if(u.k==='b'){
+ u.bossId=g.bossId??g.zone;u.maxHP=u.maxHP||u.hp;
  if(u.open){a.type='open';continue}
+ u.phase2=u.hp*2<=u.maxHP;
+ if(u.bossId===1||u.bossId===2){
+  if(!u.lock){
+   const dir=u.returnDir||d;delete u.returnDir;
+   let cells=ray(g,u,dir);
+   u.lock={d:dir,cells,delay:1}
+  }
+  u.act={type:u.lock.delay?'aim':'hit',cells:u.lock.cells,d:u.lock.d,skill:u.bossId===1?'炉车冲撞':'冰枪突进'};continue
+ }
+ if(u.bossId===4){
+  if(!u.lock){
+    const mirror=g.tiles.find(t=>t.k==='q'&&t.lit);
+    const lines=mirror?[{x:mirror.x,y:u.y},{x:mirror.x,y:mirror.y}]:[];
+    if(mirror){
+     const direction=u.phase2?'d':mirror.x<u.x?'l':'r';
+     lines.push(...ray(g,mirror,direction))
+    }else lines.push(...ray(g,u,d));
+    u.lock={cells:lines,delay:1}
+  }
+  u.act={type:u.lock.delay?'aim':'hit',cells:u.lock.cells,skill:'折光射线',d};continue
+ }
  if(!u.lock){let vertical=g.local%2===0,cross=u.hp<=2||g.zone===4&&g.local%2===0;
  let line=[];for(let x=1;x<=g.n;x++)for(let y=1;y<=g.n;y++){
  let a=Math.abs(x-p.x),b=Math.abs(y-p.y);
  let danger=cross?a*b===0:((vertical?a:b)===0);
  if(!cross&&g.zone===1)danger=a===b;
- if(!cross&&g.zone===2)danger=(vertical?a:b)===0||(vertical?a:b)===3;
- if(!cross&&g.zone===3)danger=a+b<=1;
+ if(!cross&&u.bossId===2)danger=(vertical?a:b)===0||(vertical?a:b)===3;
+ if(!cross&&u.bossId===3)danger=a+b<=1;
  if(!cross&&g.zone===4)danger=a===b;
  if(danger)line.push({x,y})
  }
- u.lock={cells:line,delay:cross||g.zone===3?1:0}}
+ u.lock={cells:line,delay:cross||u.bossId===3?1:0}}
  u.act={type:u.lock.delay?'aim':'hit',cells:u.lock.cells};continue}
  if(u.cool>0){u.cool--;continue}
+ if(g.local>0&&u.k==='k'&&(!dx||!dy)&&dist>1){
+ const cells=ray(g,u,d);if(cells.length&&at(g,cells.at(-1))){Object.assign(a,{type:'hit',skill:'钩索',cells});continue}
+ }
+ if(g.local>0&&u.k==='r'&&(!dx||!dy)&&!u.cracked){
+  Object.assign(a,{type:'hit',skill:'霜撞',cells:ray(g,u,d)});continue
+ }
+ if(u.k==='n'&&!g.used.raise){
+  const corpse=g.tiles.find(t=>t.k==='y'&&!at(g,t));
+  if(corpse){
+   Object.assign(a,{type:'aim',skill:'复生',cells:[{x:corpse.x,y:corpse.y}]});continue
+  }
+ }
+ if(u.k==='d'&&!g.used.wood){
+  const q=add(u,d);
+  if(!wall(g,q)&&!at(g,q)&&!tile(g,q)&&near(q,p)>=2&&g.tiles.every(t=>!['w','c'].includes(t.k)||near(q,t)>2)){
+   Object.assign(a,{type:'aim',skill:'筑障',cells:[q]});continue
+  }
+ }
+ if(u.k==='e'&&g.local%3===0){
+  const v=foes(g).find(v=>v!==u&&normal(v)&&g.tiles.some(t=>t.k==='v'&&near(v,t)===1&&!at(g,t)));
+  if(v){Object.assign(a,{type:'aim',skill:'换位',target:v.id,cells:[{x:v.x,y:v.y}]});continue}
+ }
+ if(u.k==='j'){
+ const o=g.units.find(v=>v.k==='o'&&!v.fuse&&(v.x===u.x||v.y===u.y)&&dirs.some(dir=>ray(g,u,dir).some(c=>eq(c,v))));
+ if(o){a.type='aim';a.skill='点火';a.cells=[{x:o.x,y:o.y}];a.target=o.id;continue}
+ }
  if(g.local>0&&u.k==='h'&&!guardWait(g,u)&&tactical(g)&&(g.diff===2||g.room>=2)&&dist<=2&&(!dx||!dy)&&!wall(g,add(u,d))){
  a.type='hit';a.brace=true;a.cells=[add(u,d),add(u,d,2)].filter(q=>!wall(g,q));continue
  }
@@ -219,18 +378,19 @@ function plan(g){
 
 }
 function choose(g){
- let pool=relics.map((_,i)=>i).filter(i=>!g.relics.includes(i)&&((g.mode?(g.room+2)%5===0:g.room===5)?[3,4,5,8,11,12,13,14].includes(i):i<12));
- if(pool.length<3)return [];let out=[];function pick(list){if(!list.length)return;let k=list[Math.floor(rand(g)*list.length)];out.push(k);pool=pool.filter(a=>a!==k)}
- let groups=[[0,1,2,6,9,10],[3,4,5,9],[7,8,11]];
+ let pool=relics.map((_,i)=>i).filter(i=>!g.relics.includes(i)&&((g.mode?(g.room+2)%5===0:g.room===5)?[3,4,5,8,11,12,13,14].includes(i):i<12||i>=15&&g.mode&&g.room>=4));
+ if(pool.length<3)return pool;let out=[];function pick(list){if(!list.length)return;let k=list[Math.floor(rand(g)*list.length)];out.push(k);pool=pool.filter(a=>a!==k)}
+ let groups=[[0,1,2,6,9,10,15,16],[3,4,5,9,17,18],[7,8,11,19,20]];
  if(g.relics.length)pick(pool.filter(i=>groups.some(group=>group.includes(i)&&g.relics.some(j=>group.includes(j)))));
  pick(pool.filter(i=>[8,11,4,12,13,14].includes(i)));while(out.length<3)pick(pool);return out
 }
 function next(g,choice){
  if(g.phase!=='clear'||g.camp)return false;
- if(g.choices.length){if(!g.choices.includes(choice))return false;g.relics.push(choice);if(choice===11){g.max++;g.hp=Math.min(g.max,g.hp+2)}}
+ if(g.choices.length){if(choice==='pass'&&g.choices.length<3){g.coins+=2}else{if(!g.choices.includes(choice))return false;g.relics.push(choice);if(choice===11){g.max++;g.hp=Math.min(g.max,g.hp+2)}}}
  g.room++;loadRoom(g);return true
 }
-function step(g,d,visual=true,item=-1){
+function step(g,d,visual=true,item=-1,itemDir){
+ const blastStart=g.blasts;
  if(g.phase!=='play'||!D[d])return null;
  let p=g.units[0],v=add(p,d),drag=pull(g,d),target=d==='x'?null:drag||at(g,v);
  if(wall(g,v))return null;
@@ -248,7 +408,7 @@ function step(g,d,visual=true,item=-1){
  let absorb=Math.min(g.shield,n);g.shield-=absorb;n=Math.min(n-absorb,2-loss);if(n<=0)return;loss+=n;g.reason=cause;
  }else if(cause==='ally'&&has(7))n++;
  u.hp=Math.max(0,u.hp-n);if(!u.hp&&u===p&&g.bag.includes(5)){g.bag.splice(g.bag.indexOf(5),1);u.hp=1;loss=2;notes.push('不灭石救了你')}fx('hurt',u,u,{n,dead:!u.hp});
- if(!u.hp&&u!==p){g.kills++;if(g.weapon===6&&!g.used.reap&&p.hp){heal(1);g.used.reap=true}if(!enemy){chain++;if(chain===2&&once(9)&&p.hp)heal(1)}else if(cause==='ally')notes.push('借刀击杀')}
+ if(!u.hp&&u!==p&&!u.revived){g.kills++;if(g.weapon===6&&!g.used.reap&&p.hp){heal(1);g.used.reap=true}if(!enemy){chain++;if(chain===2&&once(9)&&p.hp)heal(1)}else if(cause==='ally')notes.push('借刀击杀')}
  }
  function crack(t){if(t?.k==='c'){g.tiles.splice(g.tiles.indexOf(t),1);g.coins+=2;fx('break',t);notes.push('暗匣 +2')}}
  function bombs(){
@@ -257,8 +417,31 @@ function step(g,d,visual=true,item=-1){
  for(let u of g.units.filter(within))hurt(u,2+(u!==p&&has(3)?1:0),'blast');
  for(let t of g.tiles.filter(within))crack(t)}}
  }
- function spike(u,dir){
+ function shift(m,q){
+ const from={...m};m.x=q.x;m.y=q.y;if(!eq(from,m))fx('fly',from,m)
+}
+function expose(b,n){
+ b.lock=null;b.open=n;cancel.add(b.id);notes.push(bossName(g)+'破甲 · '+n+' 次行动')
+}
+function spike(u,dir){
  let t=tile(g,u);
+ if(t?.k==='l'&&t.lit&&normal(u)){
+  let b=foes(g).find(v=>v.k==='b');
+  if(b){t.hits=0;t.lit=false;let other=g.tiles.find(v=>v!==t&&v.k==='l');if(other)other.lit=true;expose(b,Math.max(2,near(b,p)+1))}
+ }
+ if(t?.k==='g'&&u.k==='o'){
+ const b=foes(g).find(v=>v.k==='b');
+ g.tiles.splice(g.tiles.indexOf(t),1);u.hp=0;fx('break',t);
+ if(b){
+ let q={x:b.x,y:b.y};
+ for(let i=0;i<2*g.n;i++){
+ const way=q.y!==t.y?(t.y>q.y?'d':'u'):dir==='r'?'l':'r';
+ const c=add(q,way);if(wall(g,c)||at(g,c)||near(q,p)===1)break;q=c
+ }
+ shift(b,q);expose(b,Math.max(2,near(b,p)+1))
+ }
+ return true
+ }
  if(t&&'fmiv'.includes(t.k)){
  if(t.k==='m'||t.k==='f'){hurt(u,t.k==='m'||u===p?1:2,'spike');fx('spike',t);return true}
  if(t.k==='i'&&dir){let q=add(u,dir);if(!wall(g,q)&&!at(g,q)&&!tile(g,q)){fx('walk',u,q);Object.assign(u,q)}return true}
@@ -279,7 +462,12 @@ function step(g,d,visual=true,item=-1){
  if(g.weapon===2){let z=foes(g).filter(e=>e!==u).sort((a,b)=>near(a,u)-near(b,u))[0];if(z){hurt(z,2,'crash');fx('spike',z);g.used.strike=true}}
  if(g.weapon===5&&block){for(let z of foes(g))if(Math.max(Math.abs(z.x-u.x),Math.abs(z.y-u.y))<=1)hurt(z,2,'crash');fx('blast',{x:u.x,y:u.y,id:-1});g.used.strike=true}
  }
- hurt(u,1+(block&&has(0)&&u!==p?1:0),'crash');crack(tile(g,a));
+ hurt(u,1+(block&&has(0)&&u!==p?1:0),'crash');let rubble=tile(g,a)?.k==='c';crack(tile(g,a));
+ if(rubble&&!enemy&&once(16)){let back=at(g,add(a,dir));if(back&&back!==p)hurt(back,1,'crash')}
+ if(block&&!enemy&&normal(u)&&u.hp&&!linked&&(once(15)||g.weapon===8&&g.altWeapon&&!g.used.strike)){
+ if(g.weapon===8&&g.altWeapon)g.used.strike=true;
+ let rev={l:'r',r:'l',u:'d',d:'u'}[dir],q=add(u,rev);if(!wall(g,q)&&!at(g,q)){Object.assign(u,q);cancel.add(u.id);spike(u,rev)}
+ }
  if(m){hurt(m,1,'crash');if(m.k!=='b')cancel.add(m.id);if(!linked&&has(1)&&m.hp&&m!==p&&m.k!=='b')push(m,dir,1,true)}
  if(!enemy&&((was&&!u.hp&&u.k!=='o')||(alive&&!m.hp&&m.k!=='o'))){
  if(once(10))g.shield++;if(has(2)&&!spent.has('shards')){spent.add('shards');for(let e of foes(g))if(near(u,e)===1)hurt(e,1,'crash')}}
@@ -289,7 +477,10 @@ function step(g,d,visual=true,item=-1){
  if(visual&&!eq(from,u))events.splice(i,0,{type:'fly',id:u.id,x:from.x,y:from.y,tx:u.x,ty:u.y});
  }
  g.turn++;g.local++;if(D[d][0])p.face=D[d][0];
- if(item>=0){
+ if(item===7){crack(tile(g,add(p,itemDir)))}
+ else if(item===8){for(let dir of dirs){let u=at(g,add(p,dir));if(normal(u))push(u,dir,1)}fx('spike',p)}
+ else if(item===9){g.bait=add(p,itemDir);fx('spike',g.bait)}
+ else if(item>=0){
  let z=foes(g).filter(u=>u.k!=='b'||(item===0&&u.open)).sort((a,b)=>near(a,p)-near(b,p))[0];
  if(item===0){fx('blast',{x:z.x,y:z.y,id:-1});for(let t of g.units)if(t!==p&&Math.max(Math.abs(t.x-z.x),Math.abs(t.y-z.y))<=1)hurt(t,2,'blast')}
  if(item===6){cancel.add(z.id);hurt(z,2,'kick');fx('spike',z)}
@@ -298,33 +489,113 @@ function step(g,d,visual=true,item=-1){
  else if(target.k==='b'&&!target.open){notes.push('铁甲未开，躲开锤击')}
  else{if(target.k!=='o')hurt(target,1+Number(target.k==='b'&&tactical(g))+(once(8)?1:0)+(target.k==='b'&&once(12)?1:0),'kick');
  if(target.k!=='b'){
- if(drag){fx('fly',target,v);Object.assign(target,v);cancel.add(target.id);spike(target)}else push(target,d,target.k==='h'?1:2);
+ if(drag){fx('fly',target,v);Object.assign(target,v);cancel.add(target.id);spike(target)}else {
+ let n=target.k==='h'?1:2;
+ if(target.hunted){n++;delete target.hunted}
+ if(target.k==='o'&&g.weapon===7&&g.altWeapon&&!g.used.strike){n=1;g.used.strike=true}
+ push(target,d,n);
+ if(target.k==='o'&&target.hp&&g.tiles.some(t=>t.k==='t'&&near(t,target)===1)&&once(17))hurt(target,1,'blast')
+ }
  if(target.k!=='o'&&!g.used.strike){
  if(g.weapon===1){g.used.strike=true;fx('spike',target);for(let m of foes(g))if(near(m,target)===1)hurt(m,1,'kick')}
  if(g.weapon===3){g.used.strike=true;for(let m of foes(g))if(m.k!=='b')cancel.add(m.id)}
  }
  }else if(once(14))g.used.guard=true;
  if(target.k==='o'&&once(5))hurt(target,1,'blast')}
+ }else if(d!=='x'&&['l','q'].includes(tile(g,v)?.k)&&tile(g,v).lit&&foes(g).some(m=>m.k==='b'&&!m.open)){
+ let t=tile(g,v),b=foes(g).find(m=>m.k==='b');fx('kick',p,v);
+ if(t.k==='q'||++t.hits>=2){
+  if(t.k==='q'){
+   const reflected=[{x:t.x,y:t.y},{x:t.x,y:b.y},{x:b.x,y:b.y}];
+   fx('attack',t,t,{cells:reflected,kind:'b'});
+   notes.push('镜柱转向 · 光束折回');
+   t.angle=(t.angle||0)+1;b.beams=0
+  }else{
+   fx('break',t);b.channels=0;notes.push('灯灭 · 王冠失去庇护')
+  }
+  t.hits=0;t.lit=false;let other=g.tiles.find(a=>a.k===t.k&&a!==t);if(other)other.lit=true;
+  expose(b,Math.max(3,near(b,p)+2))
+ }else notes.push('再踢一次熄灭骨灯')
  }else if(d!=='x'){fx('walk',p,v);Object.assign(p,v);spike(p,d)}else fx('wait',p);
- bombs();g.combo=Math.max(g.combo,chain);
+ for(let o of g.units)if(o.k==='o'&&o.hp&&o.fuse&&!--o.fuse)hurt(o,1,'blast');
+ bombs();if(g.blasts-blastStart>=3)g.triples=(g.triples||0)+1;g.combo=Math.max(g.combo,chain);
  if(chain>=2&&!g.used.combo){g.coins++;g.used.combo=true}
  // Each announced shield stance expires after this action, even on a miss or interrupt.
  for(let guard of foes(g))if(guard.act.brace)guard.shieldReady=g.local+3;
  enemy=true;if(g.freeze){for(let m of foes(g))cancel.add(m.id);g.freeze=false}
  for(let u of foes(g).sort((a,b)=>Number(a.act.type==='walk')-Number(b.act.type==='walk')||a.id-b.id)){
- if(!p.hp||u.hp<=0||cancel.has(u.id))continue;
+ if(!p.hp||u.hp<=0||cancel.has(u.id)){if(u.k==='n')u.ritual=0;continue}
  let {type,cells,d:dir}=u.act;
- if(type==='hit'){
+ const skill=u.act.skill;
+ if(skill==='钩索'){
+  const c=cells.at(-1),m=at(g,c);
+  if(m&&m.k!=='b'&&near(m,u)>1&&!cells.slice(0,-1).some(a=>wall(g,a)||at(g,a))){
+   push(m,({u:'d',d:'u',l:'r',r:'l'})[dir],1);
+   if(normal(m)&&tile(g,m)?.k==='t')g.hooked=(g.hooked||0)+1
+  }
+  fx('attack',u,u,{cells,kind:u.k});u.cool=1
+ }else if(skill==='复生'){
+  let c=cells[0];if(at(g,c))u.ritual=0;
+  else if(u.ritual){
+   g.used.raise=true;g.tiles=g.tiles.filter(t=>!eq(t,c));
+   g.units.push({...c,k:'z',id:89,hp:1,face:1,cool:0,open:0,revived:true});
+   notes.push('骸灯复生')
+  }else u.ritual=1
+ }else if(skill==='筑障'){
+  const q=cells[0];if(!at(g,q)&&!tile(g,q)){
+    g.tiles.push({...q,k:'c',id:90});g.used.wood=true
+  }
+ }else if(skill==='换位'){
+  let m=at(g,cells[0]);
+  if(m&&m.id===u.act.target&&normal(m)&&g.tiles.some(t=>t.k==='v'&&near(m,t)===1&&!at(g,t))){
+   let from={x:u.x,y:u.y};shift(u,m);shift(m,from);cancel.add(m.id)
+  }
+ }else if(skill==='点火'){
+ const o=g.units.find(v=>v.hp&&v.id===u.act.target&&eq(v,cells[0]));
+ if(o){o.fuse=1;notes.push('火药桶已点燃，下一步结束爆炸！')}
+ }else if(type==='hit'&&['炉车冲撞','冰枪突进','霜撞'].includes(skill)){
+ let dest={x:u.x,y:u.y};
+ for(let q of cells){
+ if(wall(g,q))break;
+ const m=at(g,q);if(m){hurt(m,u.k==='r'?1:2,m===p?u.k:'ally');break}dest=q
+ }
+ shift(u,dest);fx('attack',u,u,{cells,kind:u.k});
+ if(u.k==='r'){u.cracked=true;u.cool=1}
+ else {
+ if((skill==='冰枪突进'||skill==='炉车冲撞')&&u.phase2&&!u.folded){u.folded=true;u.returnDir=({u:'d',d:'u',l:'r',r:'l'})[dir]}
+ expose(u,Math.max(2,near(u,p)+1))
+ }
+ }else if(type==='hit'){
  let actual=[];for(let c of cells){
  actual.push(c);let m=at(g,c),blocked=wall(g,c);crack(tile(g,c));
  if(m&&m!==u){
  let power=u.k==='b'||(m===p&&tactical(g)&&u.k==='a'&&(g.diff===2||g.room>=3))?2:1;
- hurt(m,power,m===p?u.k:'ally');if(u.k==='h'&&m.hp>0&&m.k!=='b')push(m,dir,1);
+ hurt(m,power,m===p?u.k:'ally');
+ if(normal(m)&&m.hp&&once(19))m.hunted=true;
+ if(normal(m)&&!m.hp&&normal(u)&&once(20))u.cool=1;if(u.k==='h'&&m.hp>0&&m.k!=='b')push(m,dir,1);
  if(u.act.brace)break
  }
  if(u.k==='s'&&(blocked||m))break}
  fx('attack',u,u,{cells:actual,kind:u.k});if('sa'.includes(u.k)||u.act.brace)u.cool=1;
- if(u.k==='b'){u.lock=null;u.open=2;notes.push('炉心暴露，靠近踢击！')}
+ if(u.k==='b'){
+ u.lock=null;
+ if(u.bossId===4||u.bossId===3){
+  let key=u.bossId===4?'q':'l';
+  let lit=g.tiles.find(t=>t.k===key&&t.lit);
+  let cycles=key==='q'?'beams':'channels';
+  u[cycles]=(u[cycles]||0)+1;
+  if(lit&&u.phase2&&(!lit.hits||u[cycles]%2===0)){let other=g.tiles.find(t=>t.k===key&&!t.lit);if(other){lit.lit=false;other.lit=true}}
+  if(u.bossId===3&&!g.used.retinue){
+    let q=dirs.map(d=>add(u,d)).find(q=>!at(g,q)&&!tile(g,q)&&inside(q,g.n));
+    if(q){g.units.push({...q,id:91,k:'z',hp:1,cool:0,face:1,open:0,revived:true});g.used.retinue=true}
+  }
+  if(!lit||u[cycles]>=2){
+   u[cycles]=0;u.open=2;
+   if(key==='q')fx('attack',u,u,{cells:[...cells.slice().reverse(),{x:u.x,y:u.y}],kind:'b'});
+   notes.push(key==='q'?'边墙反光 · 瞳孔暴露':'骨灯耗尽 · 王冠失守')
+  }else notes.push(key==='q'?'踢亮镜可立即反射 · 再避一轮也能反击':'踢亮灯两次 · 或躲过下轮骨咒')
+ }else {u.open=2;notes.push('炉心暴露，靠近踢击！')}
+ }
  }else if(type==='open')u.open--;
  else if(type==='aim')u.lock.delay--;
  else if(type==='walk'){let c=cells[0];if(!at(g,c)&&!wall(g,c)){fx('walk',u,c);Object.assign(u,c);spike(u,dir)}}
@@ -334,19 +605,20 @@ function step(g,d,visual=true,item=-1){
  g.units=g.units.filter(u=>u===p||u.hp>0);
  if(p.hp<=0)g.phase='lost';
  else if(!foes(g).length){
- g.coins+=2;if((!g.mode&&g.room===6)||(g.mode===1&&g.room===19)){g.phase='won';g.coins+=8}else{
+ g.coins+=2;if(g.sample||(!g.mode&&g.room===6)||(g.mode===1&&g.room===19)){g.phase='won';g.coins+=8}else{
  g.phase='clear';
  if(g.mode){
  if(isBoss(g)){heal(g.diff===0?3:g.diff===1?1:0);g.coins+=6}else if(!g.diff&&g.room%2===0)heal(1);
- if((g.room+1)%5===2||(g.room+1)%5===4)g.choices=choose(g);else supplies(g)
+ if((g.room+1)%5===2||(g.room+1)%5===4){g.choices=choose(g);if(!g.choices.length){supplies(g);g.camp.kind='深渊补给'}}else supplies(g)
  }else{if(!g.diff&&[2,5].includes(g.room)||g.diff===1&&g.room===5)heal(1);if([1,3,5].includes(g.room))g.choices=choose(g)}
  }
  }else plan(g);
- g.taken+=loss;g.hp=p.hp;g.earned=g.coins-before;
+ if(g.blasts-blastStart>=2&&once(18))g.shield++;g.taken+=loss;g.hp=p.hp;g.earned=g.coins-before;
  return {events,chain,notes,loss,earned:g.earned}
 }
-return {guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
+return {sample,bossName,normal,guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
 })();
 if(typeof module!=='undefined')module.exports=Dungeon;
+
 
 
