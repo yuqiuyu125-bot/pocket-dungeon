@@ -1,3 +1,4 @@
+
 'use strict';
 const Vault=(()=>{
 const int=(v,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=0&&v<=max;
@@ -35,7 +36,7 @@ function load(s){try{
  clean(s);return s
  }catch{return null}}
 let stale=false;
-if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key==='ironboot-abyss-02')stale=true});
+if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key==='ironboot-abyss-v04-m5')stale=true});
 function write(key,s){try{
  if(stale)return false;
  const data=JSON.stringify({...s,revision:3});
@@ -48,4 +49,3 @@ function write(key,s){try{
  }catch{return false}}
 return {load,write}
 })();
-

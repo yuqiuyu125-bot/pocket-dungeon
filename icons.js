@@ -1,3 +1,4 @@
+
 'use strict';
 // Transparent 24 × 24 inventory sprites with a hand-built palette.
 const sprite=(()=>{
@@ -78,3 +79,4 @@ return (type,index)=>{
  let out='<img alt="" class="spr" src="'+c.toDataURL()+'">';cache.set(key,out);return out
 }
 })();
+

@@ -1,3 +1,4 @@
+
 'use strict';
 function makeArt(ctx){
 const C=ctx,pt=(x,y,w,h,c)=>{C.fillStyle=c;C.fillRect(Math.round(x),Math.round(y),w,h)},line=(x,y,a,b,c,w=1)=>{let n=Math.ceil(Math.max(Math.abs(a-x),Math.abs(b-y),1));for(let i=0;i<=n;i++)pt(x+(a-x)*i/n,y+(b-y)*i/n,w,w,c)};
@@ -124,25 +125,25 @@ function actor(u,time,skin=0,kick=0,face=1,lowered=false,zone=0){
  // Bolts, mail and a chain hook.
  stamp(-13,-8+bob,['..kkkkkk...kkkkkkkkkk.','kgassasak.kgavvvyvvask','kvyyyiiyk.kvaaasysassk','kaagggggkkkggyiyyygggk','kskakakaskkddkookkookk','kgggggggkkassssssssak.','.kaasaskgavvyvvaaask..','..kksskkkgsayassskk...','...kddkggkggggggyggk..','..kgggksskssssssssk...','..kaaakdkkasagsasak...','...kkkkdkkgggyggggk...','......kyyigggiggyik...','......kasskksakssk....','.....kvaaskkdssask....','.....ksssdk.ksssdk....','....kgvaask.kvaasak...','....kdddddk.kdddddk...','....kkkkkkk.kkkkkkk...']);
  for(let i=0;i<4;i++){let x=-7+i*5;disk(x,4-i,2,pal.k);pt(x-1,3-i,3,1,bone)}
- stamp(6,-8+(ready?-3:0),['..kkk....','.kvvak...','kvkkvak..','kk.kvak..','...kvak..','wk.kvak..','vvkkvak..','kvvvask..','.kvvsk...','..kkk....'])
+ stamp(7,-8+(ready?-4:0),['..kkk....','.kvvak...','kvkkvak..','kk.kvak..','...kvak..','wk.kvak..','vvkkvak..','kvvvask..','.kvvsk...','..kkk....'])
  }else if(u.k==='r'){
  mirror(()=>{stamp(2,4,['..kkkkkk.','.kvaaaak.','ksssassk.','kaskvask.','kvskvaskk','kvvkvvvak','kkkkkkkkk'])});
  stamp(-14,-8+bob,['......w...w....w....w.......','.....vt..kwt..kwt..kt.......','....ktttkvtvkkvtvkkva.......','...kvttvkvvvvkvvvvktk...kkk.','..kvvvaavvaasaassvvaakktvvk.','.kvaassasssssssssssaaavvak..','kvvassdssddddddkkkkkkkkkk...','kaasssaasssssdkvatsvtavsak..','kasssaaaaaaaskvttvvtvvttvak.','kvvaakvvasaskvvaasaaaasavak.','.kvaskksask.kkkoookkkoookkk.','.kssk..kkk...kvkkvssavkvak..','..kk..........kwkkkddkkwk...','...............w..kkkk.w....'],{t:ice,v:'#72b5d8',a:'#42639b',o:pal.i});
- if(ready)line(8,7,14,7,cyan);if(u.cracked){line(-6,-7,-3,-2,pal.k,2);line(-3,-2,-7,1,pal.k,2);line(-7,1,-3,4,pal.k,2)}
+ if(ready){line(8,7,15,7,cyan);line(9,-3,15,0,pal.k,3);line(9,-3,15,0,cyan);line(10,4,15,2,ice)}if(u.cracked){line(-6,-7,-3,-2,pal.k,2);line(-3,-2,-7,1,pal.k,2);line(-7,1,-3,4,pal.k,2)}
  }else if(u.k==='n'){
- mantle(17,'#67457c','#362650');stamp(-10,-12+bob,['....kkkkkkkkk.....','...kmpppgypppk....','..kmppppgygpppk...','.kmpkggggiggggk...','kmpkkkppgggpppkk..','kpkk..........kk..']);skull(0,-3+bob);line(9,10,10,-9,pal.k,3);line(10,10,11,-9,pal.y);lamp(10,ready?-7:-4+bob);orb(-6,2,3,pal.g);
+ mantle(17,'#67457c','#362650');stamp(-10,-12+bob,['....kkkkkkkkk.....','...kmpppgypppk....','..kmppppgygpppk...','.kmpkggggiggggk...','kmpkkkppgggpppkk..','kpkk..........kk..']);skull(0,-3+bob);line(9,10,10,-9,pal.k,3);line(10,10,11,-9,pal.y);lamp(10,ready?-10:-4+bob);if(ready)line(9,6,10,-8,bone,2);orb(-6,2,3,pal.g);
  }else if(u.k==='d'){
  stamp(-13,-11+bob,['...kkkkkkkkkkkkkkk..','..kigggggggggggggyk.','.kygrrrrbbbbbbbbbggk','kygyyyyyyyyyyyyyyygk','kggrbrrrbgygbrrbrbgk','kggrbrbgyyiyygbrbbgk','kygrrbrbbgygbrrbrbgk','kggrbrbbbgygbrrbbbgk','kggygggggggggggggggk','.kyyyyyyyyyyyyyyyyk.','..kkkkkkkkkkkkkkkk..'],{r:'#795139',b:'#53333a'});
- mantle(10,'#6b4c46','#362837');skull(5,-1+bob);orb(-7,1,4,bone);orb(8,7,3,pal.a)
+ if(ready){line(-13,-2,-15,8,pal.k,3);line(-13,-2,-15,8,bone)}mantle(10,'#6b4c46','#362837');skull(5,-1+bob);orb(-7,1,4,bone);orb(8,7,3,pal.a)
  }else if(u.k==='e'){
  mantle(13,'#8953a2','#4d2957');
- mirror(()=>{ring(9,ready?-5:-1+bob,6,violet);orb(10,ready?-5:-1+bob,2,pal.m);stamp(1,-12+bob,['..kvk...','.kvmk...','kvmpkk..','kmpppmk.','kpppppk.','kpppppk.','kkkkkkk.'],{v:violet})})
+ mirror(()=>{ring(9,ready?-6:-1+bob,6,violet);orb(10,ready?-5:-1+bob,2,pal.m);stamp(1,-12+bob,['..kvk...','.kvmk...','kvmpkk..','kmpppmk.','kpppppk.','kpppppk.','kkkkkkk.'],{v:violet})})
  orb(0,-5+bob,5,'#73429e');pt(-1,-8+bob,2,7,cyan);pt(-2,3,4,2,violet)
  }else if(u.k==='j'){
  // Compact boiler, glass visor and long igniter.
  stamp(-13,-8+bob,['..kkkkkkk...','..kvaaask...','.kkgggggkk..','kyioooorbgk.','kyoorrbrbgk.','kyirbibbrgk.','kyrbiyrbbgk.','kassssssssk.','kvvaaaaaask.','kyrrbbbrggk.','kyrrbbbrbgk.','kgrrbbbrbgk.','.kgggggggk..','..kkkkkkk...']);
  stamp(-6,-11+bob,['....kkkkkkkk...','...kyyyyiiygk..','..kyiiyyyyyggk.','.kyyygyygyyggk.','kggyyyyyyyyyyyk','kkkkkkkkkkkkkkk','.kykkookkoookk.','.kgkaggssgask..','.kkkaagkgssak..','kavksagkgssk...','kaasyyyyyygkk..','kdsksgddgskvak.','kkkgygddgyksak.','.krrygddgygkk..','.kbbgggygggk...','..kggrrrbgk....','..kasskkask....','..kdsskkssk....','.kvaadkkaskk...','.kdddk.kssadk..','.kkkkk..kkkkk..']);
- let y=ready?-11:-4+bob;line(6,3,11,y,pal.k,3);line(7,4,12,y,pal.v);
+ let y=ready?-13:-4+bob;line(6,3,11,y,pal.k,3);line(7,4,12,y,pal.v);
  glow(12,y,8,'#ff571b99');stamp(10,y-3,['..o..','.oor.','roiio','royio','.rrr.']);
  }else if(u.k==='b'&&b===1){
  let H=ready?-1:bob;
@@ -174,19 +175,19 @@ function actor(u,time,skin=0,kick=0,face=1,lowered=false,zone=0){
  }else{
  let P={z:{},a:{h:'#b09c84',t:'#ffe0b4',e:'#765249'},h:{h:'#8794a3',t:'#bcc8cf',e:'#475467'},s:{h:'#b9afcf',t:'#f5daf8',e:'#695880'}}[u.k];
  stamp(-9,-10+bob,corpse,P);
- if(u.k==='z'){stamp(-4,0+bob,['eetthhhh','ekehhhke','ehhheehe','ekehhkk.','eeehhe..']);if(ready)stamp(5,-3+bob,['...tttkk','..hhhehk','.hhee.kk','eeekk...']);if(u.revived)orb(-2,2,3,jade)}
+ if(u.k==='z'){C.translate(-1,1);stamp(-4,0+bob,['eetthhhh','ekehhhke','ehhheehe','ekehhkk.','eeehhe..']);if(ready)stamp(5,-3+bob,['...tttkk','..hhhehk','.hhee.kk','eeekk...']);if(ready){line(8,-1+bob,14,-3+bob,pal.k,3);for(let i=0;i<3;i++)line(11+i,-3+bob+i*2,15,-5+bob+i*2,ivory)}if(u.revived)orb(-2,2,3,jade);C.translate(1,-1)}
  if(u.k==='h'){stamp(-8,-9+bob,['.kavaaakk..','kaskkkksak.','kssasssssk.','ksskkkkyykk','ksakttkkkk.','ksaskkkkk..','kdassdsvk..','.kddasask..']);block(-11,-2,11,8,pal.v,pal.s,pal.d)}
  
  if(u.k==='a'){
  stamp(-12,-13+bob,['...kkk......kkk.','...kykkakkakkgk.','...kgvvsaaavvgk.','....kgaassssgk..','.....kyyyyyyk...']);
- if(ready)C.translate(-1,-2);line(4,11,11,-11,pal.k,3);line(5,11,12,-11,pal.g);
- stamp(6,-11,['...kkk..kk','..kvvakkvk','.kvvaasavk','kvaaaassvk','kvassssavk','kvakkkksvk','kak....kkk','kk........'])
+ if(ready)C.translate(-2,-3);line(4,11,11,-11,pal.k,3);line(5,11,12,-11,pal.g);
+ stamp(4,-13,['...kkkk...kk','..kvvvakkavk','.kvvvaasavvk','kvvvvasssvvk','kvvasssssavk','kva kkkkksvk'.replace(' ',''),'kak.....kkkk','kk..........']);if(ready)C.translate(2,3)
  }
  if(u.k==='s'){
  stamp(-10,-14+bob,['......kkkkkkk......','....kkmmpppmkk.....','...kmmpmpppppkk....','..kmmppkkkpppppk...','.kmmpkkdddkkpppk...','.kmpkk.....kkpppk..','kmpk.........kppk..','kpk..........kppk..','kk............kkk..']);
- if(ready){C.translate(1,-4);line(2,4,13,4,pal.i)}line(-4,8,12,-1,pal.k,3);line(-4,9,13,0,pal.y);line(3,-2,10,7,pal.g,2);line(4,-2,11,7,pal.v);pt(13,-2,2,2,pal.i)
+ if(ready){C.translate(1,-4);line(2,4,13,4,pal.i)}line(-4,8,12,-1,pal.k,3);line(-4,9,13,0,pal.y);line(3,-2,10,7,pal.g,2);line(4,-2,11,7,pal.v);line(2,-6,11,-1,pal.k,2);line(11,-1,14,7,pal.k,2);line(2,-6,14,7,pal.v);pt(13,-2,2,2,pal.i);if(ready)C.translate(-1,4)
  }
- if(u.k==='h'){C.save();if(lowered){C.translate(5,2);C.rotate(Math.PI/2)}stamp(-3,-5,['.kkkkkkkkkkk.','kgyyyyyyyyygk','kgsassssasdgk','kysdddgsdddyk','kgsssgygssdgk','kgsdgyiygddgk','kgsddyiydddgk','kysdddyddddyk','kgsdddyddddgk','kgsdddyddddgk','kgsdddgddddgk','kgsddddddddgk','kgyyyyyyyyygk','.kkkkkkkkkkk.'],lowered?{y:'#708098',g:'#39475e',i:'#a6bcc6'}:{});C.restore();pt(-6,-10,12,2,pal.s);pt(-5,-11,10,1,pal.v)}
+ if(u.k==='h'){C.save();if(lowered){C.translate(5,2);C.rotate(Math.PI/2)}else if(ready){C.translate(1,-1)}stamp(-3,-5,['.kkkkkkkkkkk.','kgyyyyyyyyygk','kgsassssasdgk','kysdddgsdddyk','kgsssgygssdgk','kgsdgyiygddgk','kgsddyiydddgk','kysdddyddddyk','kgsdddyddddgk','kgsdddyddddgk','kgsdddgddddgk','kgsddddddddgk','kgyyyyyyyyygk','.kkkkkkkkkkk.'],lowered?{y:'#708098',g:'#39475e',i:'#a6bcc6'}:{});C.restore();pt(-6,-10,12,2,pal.s);pt(-5,-11,10,1,pal.v)}
  }
  C.restore();
 }
@@ -297,4 +298,5 @@ function flames(time,open,zone=0){let size=C.canvas.width,mid=size/2;
 }
 return {pt,line,disk,stamp,glow,actor,terrain,floor,flames,block}
 }
+
 
