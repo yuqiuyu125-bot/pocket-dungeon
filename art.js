@@ -1,40 +1,633 @@
 
 'use strict';
+const suits=[
+`
+.......rrrrrooo
+.....roooorrbbrr
+....orrbb..brbbr
+...rrb.....gyyg
+...b.....avwwvvaa
+.......avwwvvvvaas
+......avwvvvvaaavss
+......avvvaaaassass
+.....gyyyyyyyyyyyyyg
+....yiiiiyyyyyyyyyyyg
+......ssdkttttkkttk
+......asdkdddkdddsk
+......savvakakakask
+.......saaakakakss
+.....sssgddsssssd
+....avvvsyyyyyyggsaa
+...avwaaskavvvvaakavv
+...vvaasskvasggvaasaa
+...sssssdksgggygasds
+....saaakgyygaasskvs
+...avvasksggyyyggkas
+...aaasskdddgygddkss
+....ssdksaasdkaaasd
+.......svvask.svvas
+......avvaas..savaa
+.....avvaaass.savvvva
+.....saassssd.ssaasss
+.....dddddddd.ddddddd`,
+`
+...........ooorr
+.........ooorrorrr
+........orrbbbrroorr
+.......orrbbbbbbbrorr
+......orrbbrrrooorrbr
+......rrbrrooiirooorrr
+.....orrbroorkkkkkkrrr
+.....rrbbrorkkkkkkkkrr
+.....rbbbrkkkittkkitkr
+.....rbbbrkkkkttkkktkr
+.....brbbrkkddkkkkkkbr
+......bbbrbkkdddddkrr
+..or...bbrrrooooorrb
+..rroorrooorrbbrrryg
+...rrrbbrrroooorrgyi
+....bbbrrooorrbbgsyg
+..orrrrorrrbbdggaasa
+.roorrbrrbbasgyaakaa
+rrbrbbrrbksggssadkgg
+b..brbrrbkgygddggksg
+..brrbbrbksdgyygdkas
+.rrbb.brbkassddsdkdd
+rb.b..rrbkaadksas
+...b..rbkgggs.kggg
+......b.kassa.ksas
+.......ggassd.kasggg
+......gassssd.ksasssg
+......ddddddd.ddddddd`,
+`
+...wwww
+....vwwwww
+......vvwwwiii
+....wwwwviiiyyig
+.....vvwiiyyyyyyg
+.......iyyyygiiiyg
+.....wiyggiiiyyyyyig
+......vgykkttkgyyyyig
+.......yggdkkk.gyyggg
+.......gyyyggg..gg
+........ggyyg
+..tthh..httttthh
+...httttthhhheeyg
+.....heiyyygttgyyg
+...htiyiiiygyiyggyg
+..thhgyyygkgyygg.va
+.thhe.ass..kyygk.ss
+thhe.iyg..egggge.gy
+he...yyg.ggyiyyg.gyg
+e....sskgyghehgyg.ss
+....he.gygtheehyg
+...he.gyg.thhe.gyg
+..he..yyg..he..syg
+..e..iyg...e...iyg
+.....yg........gyg
+....iyg........syyg
+...iyyyg.......gyyyig
+...ggggg.......gggggg`,
+`
+...w..................w
+...iv.................vi
+...yiv.....o..i......viy
+...gyia...or.ioo....aiyg
+....gyya..roiorr...ayyg
+.....gygssddodddsssgyg
+......gsaasdddddaaasg
+.......sasddssdddsas
+.......ssdkkkkkkkkds
+.......sdrooiiokkiio
+.......dsddrookkoodd
+....s...dsdkroirokd...s
+...as..ssddkroirokds..sa
+...vsasssddkkorokkdsassv
+..asdddssskddrrrddkssddsa
+.sssroooddkggyyyggkdooorso
+.ddrrrbbdkdsroior sdkrbbbd
+..dddddskdssroior sdkssddd
+...sasddksdkrioirkdkddsas
+..ssroodkddkroorkddkdoors
+..srrbbdkgsggggggsgkdbrrs
+..ddddddkssdsgsdssdkddddd
+......dsasddk..dsasd
+.....ssrodddk..ddoros
+.....srrbbdd...dbbrrs
+....sasdddds...dsddsas
+...ssddrooos...sooordds
+...ddddddddd...dddddddd`,
+`
+.............ww.............
+.......i....iyyi....i.......
+.......yi.i.yyyy.i.iy.......
+........yyg.gttg.gyy........
+.........g..iggi..g.........
+w..........................w
+tw........ssaaaass........wt
+.hw......saayggyaas......wh.
+.tth....gaayyyyyyaag....htt.
+..htt...sygkkkkkkgys...tth..
+.w.htth..gkttkkttkg..htth.w.
+.tv.htth.sagkddkgas.htth.vt.
+..ttheeh..asyggysa..heehtt..
+...htthsgyygsggsgyygshtth...
+..t.ehsiiyygawwagyyiishe.t..
+..ht.esygsaywttwyasgyse.th..
+...hteggsdaythhtyadsggeth...
+.t..ehsa.dsgyhhygsd.ashe..t.
+..htegyg..sggyyggs..gygeth..
+...eeyys.gyyiggiyyg.syyee...
+..ehess..gsaasssaag..ssehe
+..hepm...saaasdaaas...mpeh
+..epm...sgyys..syyga...mpe
+.hepmp..saags...sygas.pmp eh
+.empp...ssas....saags..ppme
+.emp...gyaas....saaas...pme
+.mp....aasssg...sgyyaag..pm
+.p..............sssssss...p`
+].map(s=>{
+ const rows=s.trim().split('\n').map(r=>r.replaceAll(' ',''));
+ const width=Math.max(...rows.map(r=>r.length));
+ return Array.from({length:30},(_,j)=>Array.from({length:30},(_,i)=>{
+ const x=i-Math.floor((30-width)/2),y=j-1;
+ const at=(a,b)=>rows[b]?.[a]&&rows[b][a]!=='.'?rows[b][a]:null;
+ return at(x,y)||([at(x-1,y),at(x+1,y),at(x,y-1),at(x,y+1)].some(Boolean)?'k':'.')
+ }).join(''))
+});
+const dyes=[{}, {r:'#d33238',o:'#ff7051',b:'#791d36',a:'#816056',s:'#55383b'}, {y:'#ffc433',i:'#fff29b',g:'#af5e16',a:'#426878',s:'#213445',t:'#70ffdf',w:'#fffdf1',v:'#accaf2',h:'#10af9f',e:'#10505f'}, {s:'#5b506b',a:'#95869e',d:'#292339',o:'#ff731e',r:'#d63519',i:'#ffe99d'}, {h:'#8954ff',t:'#6ffaff',e:'#4d268e',p:'#301953',m:'#7935b8',a:'#9185bc',s:'#433865',d:'#201835',w:'#faffff',y:'#ffc354',g:'#99532c'}];
+
+suits.push([
+'..............i...............',
+'.......w.....iti.....w........',
+'.......vi...itwti...iv........',
+'....t..vvi...iti...ivv..t.....',
+'....ht..vvi..igi..ivv..th.....',
+'.....ht..viyyyyyyyiv..th......',
+'......ht..gytttttyg..th.......',
+'.......he.gdkkkkkdg.eh........',
+'..i.....hedktwk twkdeh.....i...'.replace(' ',''),
+'..yi.....edkkktkkkde.....iy...',
+'...yi.....gykktkkyg.....iy....',
+'....gyi...egyytyyge...iyg.....',
+'.....gyiyyssgggggssyyiyg......',
+'......iyvvvayitiyavvvyi.......',
+'.....iyvassagtwtgas-saviy......'.replace('-',''),
+'....gyssddsygitigysddssyg.....',
+'...gyddhhkksygigyskkhhddyg....',
+'..yyddhiggkdsyyysdkggihddyy...',
+'..yddehysgkgggtgggkgsyheddy...',
+'.yddhehvgkgsyyyysgkgvheheddy..',
+'.yddhehskgysassasygksheheddy..',
+'.ddheh..gysddkkddsyg..hehdd...',
+'.dheh...ysaag..gaasy...hehd...',
+'.heh...gyyas....sayyg...heh...',
+'.eh....ygas......sagy....he...',
+'.h....gyyas......sayyg....h...',
+'......yvvag......gavvy........',
+'.....gyyyyg......gyyyyg.......',
+'.....kkkkkk......kkkkkk.......',
+'..............................'])
+dyes.push({t:'#77fffc',v:'#fdf9ff',a:'#ac9bee',s:'#695598',h:'#3945a2',e:'#1f1b55',d:'#201536',y:'#ffcb64'})
+// 蚀日君王 · 单格锚点 (0,0) · 底边 y=14
+function drawEclipse(ctx,form=0,time=0,boss){
+ const c=['#ff6840','#ac8fff','#66f9ff'][form],h=['#fff2ae','#fff4ff','#efffff'][form],m=['#b12736','#5824bc','#037aa6'][form]
+ const pal={k:'#090815',d:'#19162c',s:'#35304d',a:'#62577d',v:'#aba2bc',g:'#914422',y:'#ed9c38',i:'#ffe396',w:'#fff9df',b:'#45102d',r:'#8b1637',p:'#ce3548',t:c,u:h,e:m}
+ const grid=new Map(),put=(x,y,k)=>grid.set((y+48)*128+x+64,k)
+ function sym(x,y,k){put(x,y,k);put(-x,y,k)}
+ function half(x,y,lines){lines.forEach((row,j)=>[...row].forEach((k,i)=>{if(k!=='.')sym(x+i,y+j,k)}))}
+ function diamond(x,y,r,k){for(let j=-r;j<=r;j++)for(let i=-r+Math.abs(j);i<=r-Math.abs(j);i++)sym(x+i,y+j,k)}
+ const bob=Math.round(Math.sin(time*.002)),spread=form===0?0:2
+ // Two broken orbits, a central star and fragments
+ for(let y=-18;y<=18;y++)for(let x=0;x<=18;x++){
+  const r=Math.hypot(x,y),a=Math.atan2(y,x)
+  if(r>15&&r<17.5&&Math.abs(y)>1&&Math.abs(x)>2&&Math.abs(x-y)>2&&Math.abs(x+y)>2)
+   sym(x,y-10,r>16.5?'g':r<15.6?'i':form===1?'t':'y')
+  if(r>12.9&&r<14&&Math.cos(8*a+time*.001)>.36)sym(x,y-10,form?'t':'g')
+ }
+ for(let [x,y] of [[0,-27],[12,-22],[17,-10]]){
+  diamond(x,y,2,'g');diamond(x,y,1,'i');sym(x,y,'w')
+ }
+ for(let j=0;j<4;j++)sym(0,-27-j,j===3?'w':'y')
+ // Torn mantle
+ half(0,-6,[
+ 'bbbbbbbbrpp','bbbbbbbbbrrrp','bbbbbbbbbbrrpp','bbrrrbbbbbbrrrpp','brrrbbbrbbbbrrrp',
+ 'rrrbbbbrrbbbbrrrp','rrbbbrbbrrbbbbrrr','rbbbrbbbbrrbbbbrrp','bbbrbbbbbbrrbbbbrrp','bbrbbbbbbbrpbbbbrrp',
+ 'brbbbbbbbbbrpbbbbrrp','bbbbbrbbbbbbrrbbbbrp','bbbbrbbbbbbbbrrbbbbrp','bbrbbbbbbbbbbbrpbbbrr',
+ 'brbbbbbbbrbbbbbrpbbbrr','dbbbbbbrbbbbbbbbrbbbbp','dbbbbbrbbbbbbbbbbrbbbr','dbbbbrbbbbbb..bbbbbbbr',
+ '.bbb...bbbb....bb..bbb','..b.....bb......b...bb','.....................b'])
+ // Leg greaves
+ half(1,3,['.kssddssk','..kadssak','..kgyyyygk','...kvasask','...kaygssk','...kysisdk','...kdsysdk','...kdsysak','...kasagsak','..kiiyyygggk','..kssaaaasssk','..kkkkkkkkkkk'])
+ // Hood and breastplate
+ half(0,-15,[
+ 'kkkkkk','kaaaask','igasssdk','iygassdk','gyygggsk','kgiyyygk','kkkkkgsk','tttukgsk','kkkggsdk','ygyadsk','kyasdk','kgsdk',
+ 'gkddsaayiig','ygyysasggyiy','siigyygggysak','sdsyiiiyysdk','sssdkggyssdk','ddssdkysadk','ssddsgyasdk','gsyygyaadk','ygygygggk','iyyygggk','tggsdddk','gkasssd','dkasdk','ddsk'])
+ // Crown prongs
+ half(0,-23+bob,[
+ '...........i','...........iy','..........iyg','i.........iyg','iy...i...iyyg','iyg..iy..iyg','iyg..iygiyyg','tyg.iygyyyg','utygyyygyg','tiyyyggyg','iyggggyg','ygddsgg','gkdddg'])
+ half(0,-11+bob,['iyggggg','gyyyyg','kgggyg','tkttuk','gkkkkg','gygasg','kyask','kgsk','kkk'])
+ // Layered pauldrons
+ const plated=s=>boss.armor[Number(s>0)]>0
+ function shoulder(x,y,rows){
+  rows.forEach((row,j)=>[...row].forEach((k,i)=>{
+   for(let s of [-1,1])if(k!=='.'&&plated(s))put(s*(x+i),y+j,k)
+  }))
+ }
+ for(let s of [-1,1])if(!plated(s)){
+  for(let i=0;i<8;i++){put(s*(7+i),-3+i%3,'g');put(s*(7+i),-2+i%3,'t');put(s*(7+i),-1+i%3,'s')}
+  for(let j=0;j<5;j++)put(s*(10+j*2),-6-Math.round((time*.004+j*3)%8),j%2?'i':'t')
+ }
+
+ shoulder(form===2?7:5,form===2?-9:-12,[
+ '...........i','..........iy','.........iyg','........iyyg','......iiyag','....iiyyaasg',
+ 'k.giyyaaassg','iyyyvvaasssyg','gyvaaaassssyyg','kyasssssddssiyg','kyssdddgyyyyggg','kgyyyyiigdddk',
+ 'kddagggdsssk','kddssasssdk','kdddddgggk','kddgggkk'])
+ for(let side of [-1,1])if(plated(side)){
+   const x=side*13
+   for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(Math.abs(i)+Math.abs(j)<=2)put(x+i,-4+j,Math.abs(i)+Math.abs(j)===2?'y':i===0?'u':'t')
+ }
+ half(0,-6,['kgyg','igak','yks','gk'])
+ half(2,9,['.iaayg','.yaygg','..ggss'])
+ // Gauntlets
+ half(11+spread,(form===1?-4:form===2?2:0)+bob,[
+ '..kgyyggk','..kasvask','.kyaassdk','.kgsssddk','kiyygssdk','kagiyyggk','ksaggyyyk','kysddssdk','kgyssddk','.kgysdk','..kkk'])
+ // Sovereign's floating shards
+ for(let j=0;j<2;j++){
+  const x=20+j*3+spread,y=-11+j*5+bob
+  half(x,y,['..i','.iy','.ty','.teg','teg','eg','g'])
+ }
+ // Eclipse seal, split open in the third pose
+ const cy=-1
+ for(let y=-5;y<=5;y++)for(let x=0;x<=5;x++){
+  const r=Math.hypot(x,y)
+  if(r<=5.3)sym(x,cy+y,r>4.6?'k':r>3.7?(y<0?'i':'y'):r>2.8?'t':form===2?'t':'k')
+ }
+ if(form===0){half(0,cy-4,['i','iy','giy','kgyy','teegy','kgyy','giy','iy','i'])}
+ if(form===1){diamond(0,cy,2,'t');half(0,cy-1,['u','uttttttt','u'])}
+ if(form===2){diamond(0,cy,2,'w');half(4,cy-4,['...ti','..teyg','.teyg','teyg','tey','teyg','.teyg','..teyg','...ti'])}
+ if(form===1)for(let j=0;j<3;j++){const y=-18+10*j;diamond(24,y,1,'t');sym(24,y,'w')}
+ if(form===2)for(let j=0;j<4;j++){const x=5+4*j,y=-22+(j%2)*5;diamond(x,y,1,'t');sym(x,y,'w')}
+ ctx.save()
+ const glow=ctx.createRadialGradient(0,-6,2,0,-6,26);glow.addColorStop(0,c+'69');glow.addColorStop(1,c+'00');ctx.fillStyle=glow;ctx.fillRect(-26,-32,52,52)
+ for(let [p,k] of grid){const x=p%128-64,y=Math.floor(p/128)-48;ctx.fillStyle=pal.k;ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}
+ for(let [p,k] of grid){ctx.fillStyle=pal[k];ctx.fillRect(p%128-64,Math.floor(p/128)-48,1,1)}
+ ctx.restore()
+}
+
+
+
+function paintKing(ctx,u,t,backBusy){
+ const tint=u.open?'#65fbfc':u.act?.type==='aim'||u.act?.type==='hit'?'#c291ff':'#ffbb52'
+ ctx.save()
+ const top=u.wide?-15:-47
+ ctx.fillStyle='#100c20c9';ctx.fillRect(-47,top,94,47-top)
+ ctx.strokeStyle=tint;ctx.lineWidth=1;ctx.strokeRect(-46.5,top+.5,93,46-top)
+ ctx.fillStyle='#d7a95655'
+ for(let side of [-1,1])ctx.fillRect(16*side,top+1,1,46-top)
+ ctx.fillRect(-46,16,92,1)
+ function figure(y,h,alpha){
+   ctx.save();ctx.beginPath();ctx.rect(-46,y,92,h);ctx.clip();ctx.globalAlpha*=alpha
+   ctx.translate(0,11);ctx.scale(1.65,1.65)
+   drawEclipse(ctx,u.open?2:u.lock?.delay<=1?1:0,t,u)
+   ctx.restore()
+ }
+ if(u.wide&&backBusy){figure(-46,30,.21);figure(-16,62,1)}
+ else figure(-46,92,1)
+ for(let i=0;i<2;i++){
+   let x=i?19:-44
+   ctx.fillStyle='#0e0a18';ctx.fillRect(x-1,top+2,27,7)
+   ctx.fillStyle=u.armor[i]?'#ffcb65':'#746781'
+   for(let j=0;j<u.plating;j++)if(j<u.armor[i])ctx.fillRect(x+Math.floor(j*25/u.plating),top+3,Math.floor(25/u.plating)-1,4)
+   if(!u.armor[i])ctx.fillRect(x+6,top+5,13,1)
+ }
+ ctx.restore()
+}
+
+// Draw in the same centered 32px tile as makeArt.actor. The caller controls facing.
+function drawVoidModel(ctx, kind, time = 0, active = false) {
+  const frame = Math.floor(time / 140) % 8
+  const bob = [0,0,-1,-1,-1,-1,0,0][frame]
+  const priest = kind === 'priest', judge = kind === 'judge'
+  const P = {
+    k:'#0a0917',d:'#21182f',s:'#443960',a:'#766895',v:'#b6aacf',
+    g:'#995125',y:'#ffb631',i:'#ffeda6',w:'#fffcec',
+    b:'#412278',l:'#8140de',p:'#c581ff',t:'#efd1ff',c:'#69ddff',
+    e:'#154336',h:'#128165',j:'#3de999',m:'#adffd0',
+    r:'#a01b35',o:'#ff5928',n:'#d9b486'
+  }
+  ctx.save()
+  ctx.translate(-16,-16)
+  function dot(x,y,key,w=1,h=1) {
+    ctx.fillStyle=P[key]
+    ctx.fillRect(x,y,w,h)
+  }
+  function stamp(x,y,rows) {
+    rows.forEach((row,j)=>{
+      for(let i=0;i<row.length;i++) if(row[i]!=='.') dot(x+i,y+j,row[i])
+    })
+  }
+  function star(x,y,col) {
+    dot(x-1,y,col,3);dot(x,y-1,col,1,3);dot(x,y,'w')
+  }
+  // Broken arcs remain legible against the purple stone tiles.
+  function ring(x,y,rx,ry,colors,spin,tilt=0) {
+    const arc=[]
+    for(let i=0;i<96;i++){
+      const f=(i+96+spin*3)%24
+      if(f<4)continue
+      const a=i*Math.PI/48,dx=Math.cos(a)*rx
+      arc.push([Math.round(x+dx),Math.round(y+Math.sin(a)*ry+dx*tilt),colors[Math.floor((f-4)/5)]])
+    }
+    for(const [u,v] of arc) dot(u-1,v-1,'k',3,3)
+    for(const cell of arc)dot(...cell)
+  }
+  if(kind==='apostle'){
+    ring(14,13,10,10,'blpt',frame)
+    ring(14,26,active?12:9,3,'blpc',-frame)
+    stamp(6,3+bob,[
+      '.........kkk',
+      '......kkklyk',
+      '....kkplbgk',
+      '...kplbbsygk',
+      '..kplbsdyiygk',
+      '.klbssdygkgygk',
+      '.kbdsgykkkksgyk',
+      'kbsdygkkkkkkkgk',
+      'ksgykktckkctkkk',
+      '.kgdkkllkklbkk',
+      '..kkgbkkkkbgk',
+      '.kgyyygbbgyygk',
+      'kylssgyptygslyk',
+      'kgssddgplgddsgk',
+      '.kkdbbgygbbkk',
+      '..klbdykydblk',
+      '.kplsdykydslbk',
+      '.kbbsglklgsdbk',
+      'klbsypbkbpysdbk',
+      'kpsypldkdlpysbk',
+      'kypldk.k.kdlpyk',
+      'klbk...p...kbk',
+      '.k..........l'
+    ])
+    stamp(2,16+bob,['.kgyk','kgysk','kyagk','.kkk'])
+    stamp(19,16+bob,['.k..k','kyggykk','kasyygk','.kkkkk'])
+    const rise=active?4:0
+    if(active)ring(25,13+bob-rise,5,3,'lpct',frame,-.35)
+    stamp(21,9+bob-rise,[
+      '...kkk','..kpppk','.kptwcpk','kltwccplk','klpcpplbk',
+      'kblplblbk','.kblbbbk','..klllk','...kkk'
+    ])
+    if(active)star(25,12+bob-rise,'c')
+    star(4,7+[0,1,2,1][frame%4],'c')
+    dot(25,22-frame%4,'p',2,2);dot(25,21-frame%4,'t')
+    dot(12,27-frame%3,'c');dot(17,29-frame%3,'p')
+  } else if(priest) {
+    ring(12,12,9,8,'eghj',-frame)
+    stamp(2,3+bob,[
+      '..........i',
+      '....i....iyi....i',
+      '....yg..iyjyg..gy',
+      '....gyggyjmjyggyg',
+      '.....iyyygjgyyyi',
+      '.....gygiyyyigyg',
+      '.....kddsgygsddk',
+      '.....kivnngnnvik',
+      '.....kikkkkkkkik',
+      '.....knjmkkmjknk',
+      '......kngikignk',
+      '...kkk.kniiink',
+      '..kiyygkggnggkgyiik',
+      '.kygjhyygyiygyyhjgyk',
+      '.kggeskggjmjggkseggk',
+      '..khdskddyjyddksdhk',
+      '.kjhskyedgygdeykskhk',
+      '.keskgyhdgigdhygksdk',
+      '.ksk.kyedgjgdeyk.kgk',
+      '....kyhedgjgdehyk',
+      '....kgjedgigdejgk',
+      '...kghjekgygkejhgk',
+      '...kyhgkegigekghyk',
+      '..kyggkdgyjygdkggyk',
+      '..kkk.kgggkgggk.kkk',
+      '......kkk...kkk'
+    ])
+    const lift=active?2:0
+    stamp(24,11-lift,Array(18).fill('ygk'))
+    stamp(23,25-lift,['gyyg','kyig','.gy','..g'])
+    stamp(20,3-lift,[
+      '.....m',
+      '....mjh',
+      '..j.jhj.j',
+      '.ghjiiijhg',
+      '.yiiwwwiiy',
+      'gyiiniiniyg',
+      '.gikkikkig',
+      '.gnjjnjjng',
+      '..kinknik',
+      '...inini',
+      '...gyyyg',
+      '....gjg'
+    ])
+    stamp(21,18+bob,['.kgyyk','kynigk','kgggk','.kkk'])
+    stamp(1,16+bob-lift,['....j','..j.mh','..jmwjh','.hmjjh','kggggyk','.kyigk','..kkk'])
+    if(active) {
+      ring(13,27,11,3,'ehjm',frame)
+      star(5,8+frame%3,'j')
+      star(20,12-frame%4,'m')
+    }
+    dot(28,6-frame%4,'j');dot(3,13-frame%4,'m')
+  }
+  ctx.restore()
+}
+// 虚界裁决者 · draw at the centre of a single tile, in the actor's local coordinates.
+function drawVoidJudge(ctx, time=0, charged=false, size=32) {
+  const f=Math.floor(time/140)%8
+  const lift=[0,0,-1,-1,-1,-1,0,0][f]
+  const pulse=[0,1,2,3,4,3,2,1][f]
+  const ink={
+    k:'#080712',d:'#1b162b',s:'#39324e',a:'#67587d',v:'#aaa1c2',
+    g:'#8e4124',y:'#ed9332',i:'#ffdc83',w:'#fff9df',
+    b:'#410f2b',r:'#8e1635',q:'#d43441',o:'#ff602c',
+    l:'#492098',p:'#9953f6',t:'#d69aff',u:'#fff1ff',c:'#80eaff',
+    z:charged?'#cc79ff':'#ff582b',h:charged?'#ffecff':'#fff0a1'
+  }
+  const n=size>=64?64:32, mid=n/2-1
+  const grid=Array(n*n)
+  function pair(x,y,c){
+    if(x>mid||y<0||y>=n)throw Error('Judge outside tile')
+    grid[n*y+mid+x]=grid[n*y+mid-x]=c
+  }
+  function half(x,y,lines){
+    lines.forEach((line,j)=>{
+      for(let i=0;i<line.length;i++)if(line[i]!=='.')pair(x+i,y+j,line[i])
+    })
+  }
+  function line(x,y,X,Y,c){
+    const m=Math.max(Math.abs(x-X),Math.abs(y-Y),1)
+    for(let j=0;j<=m;j++)pair(Math.round(x+(X-x)*j/m),Math.round(y+(Y-y)*j/m),c)
+  }
+  function jewel(x,y,r,c){
+    for(let j=-r;j<=r;j++)for(let i=0;i<=r-Math.abs(j);i++){
+      pair(x+i,y+j,c)
+      if(x>=i)pair(x-i,y+j,c)
+    }
+  }
+  if(n===64){
+    // The upper arc is a recurved bow. Both strings converge behind the shield.
+    const pull=charged?3:0
+    line(23,28,0,39+pull,charged?'t':'v')
+    line(23,27,0,38+pull,charged?'l':'s')
+    half(0,7,[
+      '....gyyyyyg',
+      '.gyyiiiiiiyyyg',
+      'giiiygggggyyiiiyg',
+      'iyggg......ggyyiiy',
+      'gg...........gggyiy',
+      '...............giyyg',
+      '................giyyg',
+      '.................giyg',
+      '.................gyiyg',
+      '..................giyg',
+      '..................giyg',
+      '..................giyg',
+      '..................gyiy',
+      '..................giyyg',
+      '...................gyiy',
+      '...................giyy',
+      '...................gyiyg..i',
+      '....................gyiygiy',
+      '....................ggyiiyg',
+      '.....................gywiy',
+      '......................iyg',
+      '.......................g'
+    ])
+    for(let j=0;j<4;j++){
+      const [x,y]=[[4,12],[9,11],[14,13],[18,18]][j]
+      jewel(x,y,1,j===pulse?'w':'g');pair(x,y,j===pulse?'w':'i')
+    }
+    const arrow=charged?0:1
+    line(0,5,0,24,charged?'u':'w');line(1,6,1,22,charged?'p':'y')
+    half(0,arrow,['w','hi','hiy','hziy','wzzyi','higygg','iyg','wg','wg','ig'])
+    // Mantle and narrow greaves.
+    half(0,32,[
+      'bbbbbbbbbbbrrr',
+      'bbbbbbbbbbrrrqq',
+      'bbbbbbbbbbbrbrrq',
+      'bbbbbbbbbbbrbbrrq',
+      'bbbbbbbbbbbrbbrqr',
+      'bbbbbbbbbbbrbbrrrq',
+      'bbbbbbbbbbbrbbbrqr',
+      'bbbbbbbbbbbrbbbrqr',
+      'bbbbbbbbbbrbbbbbrrq',
+      'bbbbbbbbbbrbbbbbrqr',
+      'bbbbbbbbbbrbbbbrbrr',
+      'bbbbbbbbbrbbbbbrbrrq',
+      'bbbbbbbbbrbbbbbrbbrq',
+      'bbbbbbbbbrbbbbrbbbrq',
+      'bbbbbbbbrbbbbbrbbbrr',
+      'bbbbbbbbrbbbbrbbbbrq',
+      'bbbbbbbrbbbbbrbbbbrq',
+      'bbbbbbbrbbbbrbbbbbr',
+      'bbbbbbbrbbbbrbbbbbr',
+      'bbbbbbbrbbbbrbbbbbr',
+      'bbbbbbrbbbbbrbbbbr',
+      'bbbbbbbbbbr.bbbr.r',
+      'bbbbb..bbb..bb...r',
+      'bb.b....b...b',
+      '.b'
+    ])
+    half(0,40,[
+      'ksssasyggygk','dgysdaaggyk','ygsggggyygk','giiyyyygggk','ygygyggsask',
+      'gykgsssasdk','ikkyysvask','.kdgyyggyk','.kkaygyysk','..kgsyavak',
+      '..kgasyssk','..kksgyask','...kddyyak','...kggyggyk','..kyvyggyygk',
+      '..kiayddsssgk','.kyiyyggggyygk','.kssaavvaaaask','.kkkkkkkkkkkkk'
+    ])
+    // A high, swept crown frames the slotted visor.
+    half(0,17,[
+      '....k....i','...ky...iy','i..kyg..iyg','iy.iyg.iyy','iygiyggyyg',
+      'izgyyyyyg','wzyiiyyg','hiyggggk','iygsassk','giyyyygk','ygdggggk',
+      'kkkkkkgk','kzohhkgk','gkkgysk','ygsygsk','gyygdk','iygdk','gkkk'
+    ])
+    half(0,14,[
+      '...........i','..........iy','.........iyg','.........iyy','........iyyg',
+      '.......iyyyg','......iyygg','.....iyyyg','....iyyyg','...iyggg'
+    ])
+    half(0,15,['i','iy','iyg','iyg','izyg','hzyg','wziy','hiyg'])
+    // High layered pauldrons and lowered fists.
+    half(5,25,[
+      '..........i','.........iy','........iyg','.......iyyg','.....iiyvyg',
+      '...giiyaaay','kiiyyyvaasyg','gyvaaaasssyyg','gyaasssgggyiy',
+      'gyssssyyyyggg','kgyyyigdddk','kddgggassk','ksskaavask','kddkgasssk',
+      'kgskiyyggyk','kygkagiyyyk','kgkkssggygk','...kdysdsk','...kgyssk','....kkk'
+    ])
+    half(9,36,['.kygggk','.kasvask','kyvasssk','kgsssddk','kiyygssk','kagiyyyg','ksaggygk','kysddsk','kgyssk','.kgsk','..kk'])
+    half(8,32,['.....i','....iyi','...gywyg','...ggigg','....gg'])
+    // The chest itself is a kite shield with an eclipse boss.
+    half(0,31,[
+      'i','iiyg','yyiiiyg','igggyiiy','gssddgyg','syyysdyg','yiigykyg','idddykyg',
+      'hzkdoyyg','idddykyg','yiigyky','syyysdy','gssdyig','iyggig','giyig','zyyg','iyg','yg','g'
+    ])
+    half(0,36,['i','iy','yzg','zhzg','whzq','zhzg','yzg','iy','i'])
+    if(pulse>2)jewel(0,40,1,'w')
+    // Paired suspended gates, each split into two gold-edged blades.
+    const y=29+2*lift
+    half(21,y,[
+      '.....i','....iy','...iyg','..iyg','..yg.p','.yg.pt',
+      '.yg.ptl','iyg.tul.g','yg.ptul.gy','g..tutl.gi','..lput.gy',
+      '..lpt.gy','...l.gy','....gy','...gy','..gi','..i'
+    ])
+    jewel(25,y+8,charged?2:1,pulse>=3?'u':'t')
+    pair(25,y+8,'w')
+    if(charged){
+      jewel(29,31+pulse,1,'p');pair(29,31+pulse,'u')
+      jewel(22,46-pulse,1,'p');pair(22,46-pulse,'u')
+    }
+    pair(26,48-pulse,'p');pair(22,29-pulse,'t')
+  }else{
+    line(11,13,0,19,charged?'t':'v')
+    half(0,3,['..gyyg','gyiiiyy','iygggyiyg','g......iyg','........iy','.........iy','.........iy','.........gy','.........gi','.........giy.i','..........giy','...........y'])
+    half(0,0,['w','hi','hzy','iigg','wi','wg','ig','y'])
+    half(0,15,['bbbbbbrr','bbbbbbrrq','bbbbbbbrq','bbbbbbbrq','bbbbbbbrq','bbbbbbbrrq','bbbbbbbbrq','bbbbbbbrbr','bbbbbbbrbr','bbbbbbbrbr','bbbbbbbrbr','bbbbbrbb.r','bbb.b.b..r','.b....b'])
+    half(0,20,['kssayk','yggyyk','igyygk','ykavsk','.kgyyk','.kasyk','..kgyg','..kyasg','.kiyyyg','.kssaaak'])
+    half(0,7,['.....i','i.i.iy','iyygiy','iziyg','wyyg','iyyg','kgkk','kzhk','gkkk','ygk'])
+    half(3,12,['....i','...iy','..iyg','iyyaay','yaasyiy','gyyygg','kavsk','kyssk','kgyiy','ksayg','kgyg','kkk'])
+    half(0,16,['i','yiiy','gsgy','iyky','hzoy','zykg','ygig','iyg','yg','g'])
+    half(11,14+lift,['..i','.iy','.g.p','yg.t','g.tp','..ty','.yg','.i'])
+    pair(13,18+lift,pulse>2?'w':'t')
+    pair(12,24-pulse,'p')
+  }
+  ctx.save()
+  ctx.scale(size/n,size/n)
+  ctx.translate(-n/2,-n/2)
+  ctx.fillStyle=ink.k
+  grid.forEach((_,index)=>{
+    const x=index%n,y=Math.floor(index/n)
+    ctx.fillRect(Math.max(0,x-1),y,Math.min(n-1,x+1)-Math.max(0,x-1)+1,1)
+    ctx.fillRect(x,Math.max(0,y-1),1,Math.min(n-1,y+1)-Math.max(0,y-1)+1)
+  })
+  grid.forEach((c,index)=>{
+    ctx.fillStyle=ink[c]
+    ctx.fillRect(index%n,Math.floor(index/n),1,1)
+  })
+  ctx.restore()
+}
+
+const voidFrames=new Map()
+function paintVoid(c,time,power){
+ const id=(power?8:0)+Math.floor(time/140)%8
+ if(!voidFrames.has(id)){
+  const img=document.createElement('canvas');img.width=img.height=64
+  const art=img.getContext('2d');art.translate(32,32);drawVoidJudge(art,time,power,64)
+  voidFrames.set(id,img)
+ }
+ c.drawImage(voidFrames.get(id),-16,-16,32,32)
+}
 function makeArt(ctx){
 const C=ctx,pt=(x,y,w,h,c)=>{C.fillStyle=c;C.fillRect(Math.round(x),Math.round(y),w,h)},line=(x,y,a,b,c,w=1)=>{let n=Math.ceil(Math.max(Math.abs(a-x),Math.abs(b-y),1));for(let i=0;i<=n;i++)pt(x+(a-x)*i/n,y+(b-y)*i/n,w,w,c)};
 function disk(x,y,r,c){for(let j=-r;j<=r;j++){let z=Math.floor(Math.sqrt(r*r-j*j));pt(x-z,y+j,2*z+1,1,c)}}
 function glow(x,y,r,c){let g=C.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'transparent');pt(x-r,y-r,r*2,r*2,g)}
 let pal={k:'#090c16',d:'#222336',s:'#45506a',a:'#77869b',v:'#acbcc6',w:'#f6f7e3',i:'#ffeb93',y:'#e8ab48',g:'#99612f',r:'#ae322c',o:'#fd6240',b:'#6d222e',n:'#330f1e',t:'#98fbea',h:'#5fa496',e:'#265456',m:'#915073',p:'#562d5d'};
 function stamp(x,y,rows,P={}){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){let q=r[i];if(q!=='.')pt(i+x,j+y,1,1,P[q]||pal[q]||pal.k)}})}
-const knight=[
-'..........kkkkk.......',
-'........kkroorrkk.....',
-'......kkroorrbrrk.....',
-'....kkrombbrkkbbk.....',
-'...krrbbkkgygkkkk.....',
-'...krbkkavwwvvak......',
-'..kbkkavwwvvvaaak.....',
-'..kk.kvwwvvyvvvask....',
-'....kavwvavyavvaask...',
-'....ksavavvyvvvvask...',
-'....kyyyyiiyyyyyygk...',
-'....ksdkkkkkkkkkksk...',
-'....kaaskktttkkttkk...',
-'.....ksasakaaaavsk....',
-'....kkdsavkakakvsk....',
-'...kbbrbkskakakask....',
-'..kbrrorrbbbbkkkkk....',
-'..krbbbrroorrbbaavk...',
-'.krbbkasarrbbkaavvsk..',
-'.kbbrkvvakvvakgssask..',
-'krbbkassskasaakkkdk...',
-'kbbkkksdgkyyyggkak....',
-'kbk.ksaskkggggkaskk...',
-'kk.kkdddskkdkdsddsk...',
-'...kavvaskk.kavvaakk..',
-'..ksassadkk.kssasavak.',
-'..kdddddkk..kdddddddk.',
-'..kkkkkkk...kkkkkkkkk.'];
 const corpse=[
 '.......kkkkkkk.....',
 '.....kkhhhttthk....',
@@ -78,10 +671,42 @@ const barrel=[
 'kssaaaaasasssssdk',
 '.kgbbrrrrrbbbbgk.',
 '..kkkkkkkkkkkkk..'];
+function retinue(u,time,lowered){
+ const bow=u.k==='s',color=bow?'#db9fff':'#ff5728'
+ const P={i:'#ffecac',v:'#a3a0cc',s:'#453e63',a:'#746a93',d:'#211931',t:color,h:bow?'#8c4bea':'#df2d15',g:'#a25921',y:'#ffb431',r:'#9e1641',b:'#4a1231'}
+ const dy=time&&Math.sin(time*.005+u.id)>0?1:0
+ for(let side of [-1,1])for(let i=0;i<10;i++){
+  const angle=(i+1)*.275
+  if(i===4||i===8)continue
+  const x=Math.round(Math.sin(angle)*8)*side-2,y=Math.round(-Math.cos(angle)*7)-5+dy
+  pt(x-1,y-1,3,3,'#100e19');pt(x,y,2,2,i%2?'#ffda78':P.g)
+ }
+ glow(-2,-4,12,color+'52')
+ if(bow){
+ stamp(-12,-12+dy,[
+ '....i.....i....i','....yg...iy...yg','.....yggiyyygyg','......yiigggiy','.....gygdssgyg','.....kassssadk','.....kskttkttk','......kddhddk','.......sygys','....ggyitttg','...yysaghtgsyyg','..gyskdsgygkdasyg','..ggkssdyydskgsyg','...sksgtttgsk','..rdksdgtgdk','..brkdssyask','.brbkgydsdgyk','.brkassdkksask','brkkgsdk..kgsk','bk.ksadk..kasgk','..kgygk...kgyygk','..kdddk....kdddk'],P)
+ const pull=u.act?.type==='hit'?3:0
+ for(let s of [-1,1]){
+  line(8,-1,11,-1+s*5,'#150d23',3);line(11,-1+s*5,7,-1+s*10,'#150d23',3)
+  line(9,-1,12,-1+s*5,P.y,2);line(12,-1+s*5,8,-1+s*10,P.i,2)
+  line(8,-1+s*10,6-pull,-1,P.t);pt(6,-2+s*10,2,3,P.h)
+ }
+ line(4-pull,-1,14,-1,P.t,2);pt(13,-2,2,4,P.i);pt(15,-1,1,2,'#fff')
+ }else{
+ stamp(-13,-12+dy,[
+ '..i.....i......i','..iy...iyg....iy','...iyggiyigggiyg','...gyiyyyyyyiyg','....gyvaaaasyg','....kyyygiyyyg','....kskkttkttk','....kagygggygk','.....ksygygyk','..giiyygssgyyig','.iyvasayyygaiyyg','gyassssdsgysssyg','gggggkkatttykggg','.ksasdkshihskask','kgyyygksytyskygk','kyaasykdgygdkysdk','kgsssgkyyyyykyggk','.kdddkasddsskasdk','....kysak.ksaygk','...kgsygk.kysagk','...kyaask.kaasygk','..kyyyygk.kgyyyygk','..kdddddk.kddddddk'],P)
+ const y=lowered?2:-3
+ stamp(0,y,['......i','...iiyyyii','..iygggggyi','.iyssaaassyg','iyssyiiiysgyg','gysyghthgysyg','gydygtitgydyg','gydsyhthysdyg','.gydsyyysdyg','.gysdddddsyg','..gysdydsyg','...gygygyg','....gyyyg','.....gyg','......g'],P)
+ }
+}
+
 function actor(u,time,skin=0,kick=0,face=1,lowered=false,zone=0){
  let bob=Math.sin(time*.003+(u.id||0)*2)>0?1:0;
  C.save();C.scale(face===-1?-1:1,1);
  
+ if(u.judge){paintVoid(C,time,u.style==='bow');C.restore();return}
+ if(u.retinue&&['n','e'].includes(u.k)){drawVoidModel(C,u.k==='n'?'priest':'apostle',time,u.act?.type==='aim');C.restore();return}
+ if(u.retinue){retinue(u,time,lowered);C.restore();return}
  const ready=u.act?.type==='aim'||u.act?.type==='hit',b=u.bossId??zone;
  
  const ivory='#fff2c7',bone='#d4be98',jade='#87ffd0',violet='#d9abff',ice='#76ddff',cyan='#e4fdff';
@@ -159,9 +784,19 @@ function actor(u,time,skin=0,kick=0,face=1,lowered=false,zone=0){
  for(let i=-5;i<=5;i+=3)pt(i,-1,2,6,u.open?pal.o:pal.k);
  if(u.open){disk(0,1,4,pal.o);disk(0,1,3,pal.i);disk(0,1,1,pal.w);glow(0,1,15,'#ffee80aa')}
  }else if(u.k==='p'){
- let P=[{},{r:'#d62420',o:'#ff9c51',b:'#9b1825'},{a:'#b78e4b',s:'#745538',v:'#f9d586'},{v:'#9b8497',a:'#66516f',w:'#f5b76a',s:'#49334d',t:'#ff7020',r:'#ff6a29',b:'#ac2914'},{s:'#31574e',a:'#738e76',v:'#9bf0c0',r:'#7a3e6c',b:'#421c43',t:'#eaff9e'}][skin];
- stamp(-11,-15+bob,knight,P);if(skin===4)stamp(-8,-14+bob,['i.....y.....i..','yg...i......yg.','gyyyigy..gggyi.','ggygggyyyyyyggg','gggyygiigyygggg']);
- if(kick){C.translate(7+kick,6);stamp(-4,-3,['kkggkk.....','kvvayk.....','kvvaykkkk..','ksssgvvvak.','ksgggaavvak','kdddddddddk','kkkkkkkkkkk'])}
+
+ if(skin===6){paintVoid(C,time,!!kick)}else if(skin===4 && time){
+   const pulse=Math.sin(time*.003);
+   const tint={...dyes[4],t:pulse>.45?'#ceffff':'#6ffaff',h:pulse<-.45?'#693ae1':'#8954ff'};
+   stamp(-15,-10+bob,suits[4].slice(6),tint);
+   stamp(-15,-16+bob-(pulse>.1?1:0),suits[4].slice(0,6),tint);
+   for(let j=0;j<5;j++){
+     const phase=(time*.00055+j*.2)%1;
+     const x=[-12,-9,0,8,11][j];
+     if(phase<.85)pt(x,-3-11*phase,1,1,phase<.4?'#fff5a6':'#95ebff')
+   }
+ }else stamp(-15,-16+bob,suits[skin],dyes[skin]);
+ if(kick&&skin!==6){C.translate(7+kick,6);stamp(-4,-3,['kkggkk.....','kvvayk.....','kvvaykkkk..','ksssgvvvak.','ksgggaavvak','kdddddddddk','kkkkkkkkkkk'],dyes[skin])}
  }else if(u.k==='o'){stamp(-8,-8,barrel);if(u.fuse){glow(2,-6,17,'#ff5824cc');stamp(-1,-15+bob,['...o...','..oo.o.','..iooo.','.oiiyo.','oiwiior','riwiyrr','.ooorr.'])}glow(2,-8,6,'#ff83258c');pt(3,-9-bob,1,2,'#ffdf80')}
  else if(u.k==='b'){
  glow(0,-3,21,u.open?'#ff6118cf':'#ff4b202b');

@@ -3,7 +3,7 @@
 // Presentation only. Never mutate a room or advance the random stream.
 const Threats=(()=>{
  const key=c=>c.x+','+c.y;
- const utility={'点火':'fire','复生':'raise','筑障':'wall','换位':'swap','空间牵引':'swap','空间换位':'swap','裂隙召唤':'swap','冰柱封锁':'wall'};
+ const utility={'空间折跃':'swap','盾卫折跃':'swap','空间互换':'swap','点火':'fire','复生':'raise','筑障':'wall','换位':'swap','空间牵引':'swap','空间换位':'swap','裂隙召唤':'swap','冰柱封锁':'wall'};
  const signs={z:'claw',a:'axe',s:'arrow',h:'shield',j:'fire',k:'hook',r:'charge',n:'raise',d:'wall',e:'swap',b:'boss'};
  function collect(E,g){
   const map=new Map(),paths=[],fuses=[];

@@ -15,7 +15,8 @@ return (type,index)=>{
  let gold='#f5bb59',white='#fff7ce',metal='#97bfd5',dark='#111322',shine='#e7f3ff';
  let color=['#cedbe5','#ff7c40','#e3aeff','#6eeeff','#68c798','#ffb444','#dd5669'][index%7];
  if(type==='w'){
- if(index===0||index===1){stamp(2,3,['..kkkkkkkk.....','..kgyyyygk.....','..kavvvvak.....','..ksaasask.....','..kgiyyygk.....','..ksaaavsk.....','..ksasavak.....','..kgyyyygk.....','..kaaaasavkk...','..ksassaaavvkk.','..ksasssaavvvkk','..kdssdssaasavk','..kgggggggggggk','..kkkkkkkkkkkkk'],index?{s:'#a03826',a:'#ef581b',v:'#ffc155'}:{});if(index)for(let i=0;i<3;i++)line(7+i*4,18,5+i*4,21-i,'#ff6725',2)}
+ if(index===10){stamp(3,3,['.t..iyyyyyk','..t.kavask','tttpkaspsk','..ptkssptk','...pkggyygk','....kavsvsak','....kyyygsssyyg','....kpltpppppptk','....kggyyyyyyygk','....kkkkkkkkkkk'],{l:'#6835c7',p:'#a454eb',t:'#f3caff'})}
+ if(index===9){stamp(4,3,['.....iy....','....iyyy...','....vyya...','..ttavva...','..twaass...','..ttaaas...','...vaayyg..','...viiyyyg.','...gyytvyyg','...gggggggg']);line(4,17,18,17,gold,2);line(3,19,20,19,metal,2)}if(index===0||index===1){stamp(2,3,['..kkkkkkkk.....','..kgyyyygk.....','..kavvvvak.....','..ksaasask.....','..kgiyyygk.....','..ksaaavsk.....','..ksasavak.....','..kgyyyygk.....','..kaaaasavkk...','..ksassaaavvkk.','..ksasssaavvvkk','..kdssdssaasavk','..kgggggggggggk','..kkkkkkkkkkkkk'],index?{s:'#a03826',a:'#ef581b',v:'#ffc155'}:{});if(index)for(let i=0;i<3;i++)line(7+i*4,18,5+i*4,21-i,'#ff6725',2)}
  if([2,3,6].includes(index)){
  line(3,20,16,7,dark,4);line(4,20,17,7,'#b0713e',2);line(5,20,18,7,gold);
  if(index===2){stamp(7,1,['..kk..........','..kak.........','.kvvak........','kvavvak.......','ksavvvakk.....','.ksayyygkk....','..ksgyigyakk..','...ksgyyavvak.','....kksavvvvak','......kkavvask','........kasak.','.........kak..','..........k...'],{a:'#9865ce',v:'#dec4ff'});line(7,5,2,10,color);line(2,10,5,10,white);line(5,10,2,15,color)}
@@ -52,6 +53,7 @@ return (type,index)=>{
  ['ttttttttt','thhhihhht','thhiiihht','thiihiiht','thhhh hhht'.replace(' ',''),'.thhi hht.'.replace(' ',''),'..thhht..','...tht...','....t....'],
  ['i...i...i','..iiiii..','.i.....i.','.i..i..i.','ii.iii.ii','.i..i..i.','.i.....i.','..iiiii..','i...i...i'],
  ['...yyy...','..ygggy..','..ygggy..','.ygggggy.','.ygggggy.','yyyyyyyyy','....y....','..wwww...']
+ ,...['001001207f3e1c08','08182c54667e3c18','3c7e7e1818181818','081c3e3e3e7f0008','7e243c18183c247e','7e7c707c40404040','183c7e425a427e18'].map(code=>code.match(/../g).map(pair=>parseInt(pair,16).toString(2).padStart(8,'0').replaceAll('0','.').replaceAll('1','i')))
  ][index-15];
  disk(12,12,7,dark);stamp(8,8,motif||['iy','yi'])
   }else{

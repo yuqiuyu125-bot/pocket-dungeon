@@ -20,7 +20,7 @@ const templates=[
 ['p46 b44 o24 o64 c22 c66']];
 const eq=(a,b)=>a.x===b.x&&a.y===b.y,near=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),inside=(p,n=7)=>p.x>0&&p.y>0&&p.x<=n&&p.y<=n;
 const add=(p,d,n=1)=>({x:p.x+D[d][0]*n,y:p.y+D[d][1]*n}),copy=o=>JSON.parse(JSON.stringify(o));
-const at=(g,p)=>g.units.find(u=>eq(p,u)&&u.hp>0),tile=(g,p)=>g.tiles.find(u=>eq(p,u)),wall=(g,p)=>!inside(p,g.n)||['c','w'].includes(tile(g,p)?.k),foes=g=>g.units.filter(u=>u.hp>0&&u.k!='p'&&u.k!='o');
+const at=(g,p)=>g.units.find(u=>u.hp>0&&(u.king?kingDistance(u,p)===0:eq(p,u))),tile=(g,p)=>g.tiles.find(u=>eq(p,u)),wall=(g,p)=>!inside(p,g.n)||['c','w'].includes(tile(g,p)?.k),foes=g=>g.units.filter(u=>u.hp>0&&u.k!='p'&&u.k!='o');
 function rand(g){g.rng=(Math.imul(g.rng,1664525)+1013904223)>>>0;return g.rng/4294967296}
 const modes=['经典试炼','深渊远征','无尽深渊'],zones=['遗忘地窟','熔火矿井','冰封墓穴','腐朽沼泽','深渊神殿'],lords=['铸刑官','焚炉暴君','霜铠守望者','枯骨王','深渊之眼'];
 const weapons=[
@@ -76,6 +76,374 @@ function practiceScene(kind='hammer'){
 }
 function isBoss(g){return g.mode?(g.room+1)%5===0:g.room===6}
 function label(g){return g.mode?(isBoss(g)?bossName(g):zones[g.zone]):rooms[g.room]}
+
+weapons.push(['星陨战靴','传说','每房首次有效踢中敌人，额外造成 2 点伤害。','无尽抵达第 50 层'],['裂空战靴','传说','每房首次有效踢击额外造成 1 点伤害，并获得 1 点护盾。','击败虚界裁决者'])
+relics.push(['猎王纹章','进入精英房获得 1 盾。'],['炭火戒','每房首次受岩浆、余焰或地刺伤害时免伤。'],['裂金锤','每次击碎裂墙额外得到 2 枚局内旧币。'],['暮钟','每房首次生命降至 0 时保留 1 心。'],['沙漏','生存房少坚持 2 步，最终为 12～20 步。'],['破阵旗','每房首次踢中精英或破甲首领额外造成 2 点伤害。'],['归途灯','无伤清空战斗房时回复 1 心。'])
+const stages=['探路','深入','异变','灾厄','深渊','永夜'];
+function tier(f){return f<=10?0:f<=25?1:f<=50?2:f<=75?3:f<=100?4:5}
+function prepareSurvival(g){
+ const base=15+Math.floor((g.room-12)/10)+g.diff-1
+ const cut=Number(g.up.includes(10))+2*Number(g.relics.includes(25))
+ g.timer=Math.min(20,Math.max(12,base-cut))
+ g.timerCut=Math.min(base,20)-g.timer
+ const total=g.timer<16?3:4
+ g.arrivals=Array.from({length:total},(_,j)=>Math.round((j+1)*g.timer/(total+1)))
+ g.batch=g.arrivals.filter(t=>t<=g.local).length
+ g.signals=[];g.waveMsg=''
+ if(!g.local){
+  const count=3+g.diff+Number(g.room>=50)
+  const order=foes(g).sort((a,b)=>Number(!!b.elite)-Number(!!a.elite)||Number('zsha'.includes(a.k))-Number('zsha'.includes(b.k)))
+  const remove=order.slice(count)
+  g.units=g.units.filter(u=>!remove.includes(u))
+ }
+}
+function survivalStep(g,fx){
+ const p=g.units[0], turn=g.arrivals[g.batch]
+ g.waveMsg=''
+ if(turn==null)return
+ const space=q=>!tile(g,q)&&!at(g,q)&&near(p,q)>=3&&dirs.some(d=>!wall(g,add(q,d))&&!at(g,add(q,d)))
+ const limit=7+g.diff+Number(g.room>=50)
+ if(g.local===turn-2){
+  let cells=floors(g).filter(q=>space(q)&&near(p,q)>=4&&near(p,q)<=7)
+  const reserve=g.arrivals.length-g.batch-1;const count=Math.min(Math.max(1,limit-foes(g).length-reserve),1+Number(g.diff>0||g.batch>0)+Number(g.diff===2&&g.batch>=2))
+  const roster=['zsah','zjka','zrhs','zads','zesh'][g.zone]
+  for(let j=0;j<count&&cells.length;j++){
+   const code=(g.seed+31*g.room+17*g.batch+7*j)>>>0
+   const nearCells=cells.filter(v=>near(p,v)===4); const pool=!j&&nearCells.length?nearCells:cells;const q=pool[code%pool.length]
+   const k=j===0&&g.batch===0?'z':roster[code%roster.length]
+   g.signals.push({x:q.x,y:q.y,k})
+   cells=cells.filter(v=>near(q,v)>=4)
+  }
+ }
+ if(g.local!==turn)return
+ let arrived=0
+ for(const q of g.signals){
+  if(!space(q)||foes(g).length>=limit)continue
+  const mob={...q,hp:roleHP(q.k),id:featureId(g),face:q.x>p.x?-1:1,open:0,cool:1,summoned:true}
+  g.units.push(mob);fx('summon',mob,mob,{kind:q.k,reinforcement:true});arrived++
+ }
+ g.batch++
+ g.waveMsg='第 '+g.batch+' 波 · '+(arrived?arrived+' 名增援到场':g.signals.length?'增援被阻止':'敌人已满，跳过增援')
+ g.signals=[]
+}
+
+
+
+
+const kingDistance=(b,q)=>Math.max(0,Math.abs(q.x-b.x)-1,q.y-b.y-1,b.y-q.y-(b.wide?0:1))
+// Floor 200. All mutable combat state is part of the room, including pending casts.
+const xy=q=>({x:q.x,y:q.y})
+function royalMob(g,k,q,wave){
+ const hp=k==='n'?4:k==='e'?3:roleHP(k)
+ return {...xy(q),id:featureId(g),k,hp,maxHP:hp,open:0,face:q.x<8?1:-1,
+   retinue:true,wave,restUntil:g.local+1,cool:0,summoned:wave!==1}
+}
+function kingRoom(g){
+ g.eclipse=true;g.zone=g.bossId=4;g.second=g.relay=false;g.arrivals=[];g.timer=0;g.signals=[]
+ g.kind='蚀日王座';g.event=null;g.stage='永夜';g.rule=''
+ const life=[16,24,32][g.diff],arm=[4,6,8][g.diff]
+ g.units=[{id:0,k:'p',x:8,y:12,hp:g.hp,face:1,open:0,cool:0},
+ {id:1,k:'b',king:true,wide:true,bossId:4,x:8,y:8,hp:life,maxHP:life,armor:[arm,arm],plating:arm,cycle:0,face:1,open:0,cool:0}]
+ for(const [x,y,k] of [[5,10,'h'],[11,9,'h'],[4,6,'s'],[12,7,'s']])g.units.push(royalMob(g,k,{x,y},1))
+ for(const [x,y] of [[5,8],[11,8],[7,5],[9,11]])g.units.push({id:featureId(g),x,y,k:'o',hp:1,face:1,open:0,cool:0})
+ for(const [x,y] of [[4,4],[12,4],[4,12],[12,12],[8,3],[8,13],[3,8],[13,8]])
+  g.tiles.push({x,y,k:x===8||y===8?'c':'w',id:featureId(g)})
+ g.royal={wave:1,hidden:false,calls:0,total:0}
+}
+function gateCells(g,spots){
+ let free=floors(g),cells=[]
+ for(const [x,y,k] of spots){
+   const q=free.sort((a,b)=>near(a,{x,y})-near(b,{x,y})||near(b,g.units[0])-near(a,g.units[0]))[0]
+   if(q){cells.push({...q,k});free.shift()}
+ }
+ return cells
+}
+function summons(g){
+ const r=g.royal,alive=foes(g).filter(m=>m.retinue)
+ const count=k=>alive.filter(m=>m.k===k).length
+ let h=2-count('h'),e=2-count('e'),spots=[]
+ for(const k of ['he','hhe','eh','hee'][r.calls]||''){
+   if(spots.length>=Math.min(4-alive.length,10-r.total))break
+   if(k==='h'&&h>0)spots.push([h--===2?4:12,10,k])
+   if(k==='e'&&e>0)spots.push([e--===2?13:3,3,k])
+ }
+ return spots
+}
+function royalWaves(g,fx,notes){
+ const r=g.royal,b=foes(g).find(u=>u.k==='b')
+ if(!b||!g.units[0].hp||g.phase!=='play')return
+ if(r.gate&&g.local>=r.gate.due){
+   const {wave,cells}=r.gate
+   delete r.gate
+   if(!r.hidden||g.local-(r.lost??-99)>4){
+     const landing=gateCells(g,cells.map(c=>[c.x,c.y,c.k]))
+     for(const q of landing){
+       const mob=royalMob(g,q.k,q,wave)
+       g.units.push(mob);fx('summon',mob,mob,{kind:mob.k})
+     }
+     if(r.hidden){r.calls++;r.total+=landing.length;r.next=g.local+10}
+     else r.wave=wave
+     notes.push((r.hidden?'虚界召唤':'第'+wave+'波增援')+' · 到场 '+landing.length+' 名')
+   }
+ }
+ if(r.gate)return
+ let spots,wave
+ if(r.hidden){
+   if(g.local<r.next-2||r.calls>=4||r.total>=10||g.local-(r.lost??-99)<=4)return
+   spots=summons(g);wave=4+r.calls
+ }else if(r.wave===1&&foes(g).filter(u=>u.wave===1).length<=2){
+   wave=2;spots=[[4,9,'h'],[12,9,'h'],[3,6,'s'],[13,6,'s'],[6,2,'e'],[10,2,'n']]
+ }else if(b.open&&r.wave<3){
+   wave=3;spots=[[6,8,'h'],[10,8,'h'],[7,12,'h'],[9,12,'h'],[2,2,'e'],[14,2,'e']]
+ }
+ if(spots?.length)r.gate={wave,due:g.local+2,cells:gateCells(g,spots)}
+}
+function checkSacrifice(g){
+ const r=g.royal
+ if(!r||r.hidden||r.wave!==3||g.phase!=='play'||!g.units[0].hp)return false
+ const all=foes(g),b=all.find(v=>v.king)
+ if(!b?.open||b.hp*5>b.maxHP||all.length!==3||all.filter(v=>v.retinue&&v.k==='e').length!==2)return false
+ g.phase='ritual';r.sealed=true;delete r.gate
+ for(const m of all)m.act={type:'rest',cells:[],d:'x'}
+ return true
+}
+function descend(g){
+ if(g.phase!=='ritual'||!g.royal?.sealed||g.royal.hidden)return false
+ const p=g.units[0],old=g.units.find(u=>u.king),life=[18,26,34][g.diff]
+ const coord=xy(old)
+ for(const m of foes(g))m.hp=0
+ g.units=[p,{...coord,id:featureId(g),judge:true,k:'b',bossId:4,hp:life,maxHP:life,
+   open:1,face:1,style:'bow',nextBlink:g.local+3,restUntil:g.local+1,bow:0,shield:0}]
+ g.tiles=g.tiles.filter(t=>t.k==='w'||t.k==='c')
+ g.royal={wave:3,hidden:true,calls:0,total:0,next:g.local+5,start:g.local}
+ g.kind='虚界裁决者';g.phase='play';g.hp=p.hp=Math.min(g.max,p.hp+2);g.shield++
+ delete g.bait;g.freeze=false;plan(g);return true
+}
+function supportPlan(g,u,a){
+ const p=g.units[0]
+ if(g.local<(u.ready||0))return
+ if(u.k==='n'){
+   if((u.raised||0)>=2)return
+   const c=g.tiles.filter(t=>t.royalCorpse&&!at(g,t)&&(!u.channel||u.channel===t.id)).sort((v,w)=>near(v,u)-near(w,u))[0]
+   if(c)Object.assign(a,{type:'aim',skill:'复生',target:c.id,cells:[xy(c)],count:u.channel?1:2})
+   else delete u.channel
+   return
+ }
+ const guards=foes(g).filter(m=>m.retinue&&['h','s'].includes(m.k)).sort((v,w)=>near(w,p)-near(v,p))
+ const free=floors(g).sort((v,w)=>near(v,p)-near(w,p)||near(v,u)-near(w,u))
+ const guard=guards.find(v=>v.k==='h'&&near(v,p)>=4)
+ const modes=['盾卫折跃','裂隙召唤','空间互换']
+ for(let i=0;i<3;i++){
+   const index=((u.cast||0)+i)%3,skill=modes[index]
+   let cells,target
+   if(index===0&&guard&&free[0]&&near(free[0],p)<=2){cells=[xy(guard),free[0]];target=guard.id}
+   if(index===1&&free.length>1&&!g.tiles.some(t=>t.riftOwner===u.id))cells=[free[0],free.at(-1)]
+   if(index===2&&guards.length){cells=[xy(p),xy(guards[0])];target=guards[0].id}
+   if(cells){Object.assign(a,{type:'aim',skill,cells,target,next:index+1,count:1});return}
+ }
+}
+function supportAct(g,u,fx,shift,cancel,notes){
+ const {skill,target,cells,next}=u.act,p=g.units[0]
+ if(!skill)return
+ if(u.k==='n'){
+   const c=g.tiles.find(t=>t.royalCorpse&&t.id===target)
+   if(!c||at(g,c)){delete u.channel;return}
+   if(!u.channel){u.channel=target;return}
+   delete u.channel;u.ready=g.local+5;u.raised=(u.raised||0)+1
+   g.tiles=g.tiles.filter(t=>t!==c)
+   const m=royalMob(g,c.corpseKind,c,0);m.revived=true;m.hp=Math.ceil(m.maxHP/2)
+   g.units.push(m);fx('summon',m,m,{kind:m.k});notes.push('冥冠祭司 · 复生 '+u.raised+'/2')
+   return
+ }
+ u.ready=g.local+4;u.cast=next
+ const m=foes(g).find(v=>v.id===target)
+ if(skill==='裂隙召唤'){
+   if(!cells.every(q=>emptyFloor(g,q)))return
+   const pair=featureId(g)
+   for(const q of cells)g.tiles.push({...q,k:'v',id:featureId(g),riftOwner:u.id,riftPair:pair,expires:g.local+5})
+ }else if(skill==='盾卫折跃'){
+   if(!m||!eq(m,cells[0])||!emptyFloor(g,cells[1]))return
+   shift(m,cells[1]);cancel.add(m.id)
+ }else{
+   if(!m||!eq(m,cells[1])||!eq(p,cells[0]))return
+   shift(m,cells[0]);shift(p,cells[1]);cancel.add(m.id)
+ }
+ fx('spike',u);notes.push('蚀空使徒 · '+skill)
+}
+function judgePlan(g,u,a){
+ const p=g.units[0],raging=u.hp*5<=u.maxHP*2
+ u.phase2=raging
+ if(g.local<u.restUntil){a.skill='降临休整';return}
+ // The last attack was resolved at g.local. A blink may still go ahead,
+ // but shield attacks and counters need one full intervening action.
+ const recovering=u.style==='shield'&&u.lastMelee===g.local
+ if(u.counter&&u.style==='shield'&&!recovering){Object.assign(a,{type:'hit',skill:'盾锋反击',cells:[u.counter],count:1});return}
+ if(u.rain){Object.assign(a,{type:'hit',skill:'裂隙箭雨',cells:u.rain,count:1});return}
+ if(g.local>=u.nextBlink){
+   const style=u.style==='bow'?'shield':'bow'
+   const options=floors(g).filter(q=>style==='bow'?near(q,p)>=5:near(q,p)<=2)
+   const score=q=>style==='bow'?Math.abs(near(q,p)-6)+Number(q.x!==p.x&&q.y!==p.y)*10:near(q,p)
+   options.sort((v,w)=>score(v)-score(w)||near(v,u)-near(w,u))
+   if(options.length){Object.assign(a,{type:'aim',skill:'空间折跃',style,cells:[options[0]],count:1});return}
+ }
+ if(recovering){a.skill='收盾休整 · 可反击';return}
+ const cells=[],put=q=>{if(!wall(g,q)&&!eq(u,q)&&!cells.some(c=>eq(c,q)))cells.push(xy(q))}
+ const circle=(q,diag)=>{for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)if(diag||!x||!y)put({x:q.x+x,y:q.y+y})}
+ let skill,type='hit'
+ if(u.style==='shield'){
+   const kind=u.shield%3
+   if(kind===0){
+     a.front=u.front||a.d;a.skill='虚界壁垒';a.cells=[add(u,a.front)];return
+   }
+   if(kind===1){skill='重盾冲撞';for(let i=1;i<=2;i++){const q=add(u,a.d,i);if(wall(g,q))break;put(q)}}
+   else {skill='盾击震荡';circle(u,true)}
+   if(raging){circle(u,true);skill+=' · 震荡'}
+ }else{
+   const kind=u.bow%3
+   if(kind===1){
+     skill='裂隙箭雨';type='aim';circle(p,false)
+     for(const d of dirs)put(add(p,d,3))
+   }else if(kind===2){
+     skill='空间折射'
+     const pivot={x:p.x,y:u.y}
+     for(let i=1;i<=Math.abs(u.x-p.x);i++)put({x:u.x+i*Math.sign(p.x-u.x),y:u.y})
+     for(let y=1;y<=g.n;y++)put({x:pivot.x,y})
+   }else{
+     skill='穿界箭'
+     for(let i=1;i<=g.n;i++){const q=add(u,a.d,i);if(!inside(q,g.n))break;put(q)}
+   }
+   if(raging&&type==='hit'){put(p);for(const dx of [-1,1])for(const dy of [-1,1])put({x:p.x+dx,y:p.y+dy});skill+=' · 裂隙'}
+ }
+ Object.assign(a,{type,cells,skill,count:type==='aim'?2:1})
+}
+function judgeAct(g,u,fx,hurt,push,notes){
+ const p=g.units[0],a=u.act,{skill,cells}=a
+ if(skill==='空间折跃'){
+   const q=cells[0]
+   if(!emptyFloor(g,q)||(a.style==='bow'?near(q,p)<5:near(q,p)>2))return false
+   fx('spike',u);fx('warp',u,q);Object.assign(u,q);fx('spike',u)
+   delete u.counter;delete u.strikeAt
+   u.style=a.style;u.nextBlink=g.local+(u.phase2?3:4)-1
+   u.front=Math.abs(p.x-u.x)>=Math.abs(p.y-u.y)?(p.x>u.x?'r':'l'):(p.y>u.y?'d':'u')
+   return false
+ }
+ if(a.type==='rest'){if(a.front)u.shield++;return false}
+ if(a.type==='aim'){u.rain=cells;return false}
+ if(u.style==='shield')u.lastMelee=g.local
+ if(skill==='盾锋反击')delete u.counter
+ else if(u.style==='shield')u.shield++
+ else {u.bow++;delete u.rain}
+ fx('attack',u,u,{kind:'b',cells,judgeSkill:skill})
+ if(!cells.some(q=>eq(p,q)))return false
+ hurt(p,g.diff===0?1:skill.includes('反击')||skill.includes('重盾')||u.phase2?2:1,'b')
+ if(p.hp&&skill.includes('重盾'))push(p,a.d,2)
+ return true
+}
+
+const kingSide=(b,x)=>x<b.x?0:x>b.x?1:-1
+function planKing(g,b){
+ const p=g.units[0]
+ if(b.sealed&&!eq(b.sealed,p))delete b.sealed
+ if(b.counter){
+  if(eq(p,b.counter)&&dirs.some(d=>emptyFloor(g,add(p,d)))){
+   b.act={type:'hit',skill:'日蚀反击',counter:true,cells:[{...b.counter}],count:1,d:'x'}
+   return
+  }
+  delete b.counter
+ }
+ if(b.recover){b.act={type:'rest',cells:[],skill:'王座停顿',d:'x'};return}
+ 
+if(!b.lock){
+  const dx=p.x-b.x,dy=p.y-b.y,vert=Math.abs(dy-(b.wide?.5:0))>=Math.abs(dx)
+  const kind=b.open?['ring','cut','star'][b.cycle%3]:b.cycle%2?'star':'cut'
+  const cells=[]
+  for(let y=1;y<=g.n;y++)for(let x=1;x<=g.n;x++){
+    const a=x-b.x,c=y-b.y,ax=Math.abs(a),ay=Math.abs(c),r=Math.max(ax,ay)
+    const edge=kingDistance(b,{x,y})
+    if(!edge||wall(g,{x,y}))continue
+    let hit=kind==='ring'?edge===1:kind==='star'?ax===(b.wide&&c<0?ay+1:ay)||!a||!c:
+     vert?c*dy>0&&a===Math.max(-1,Math.min(1,dx)):a*dx>0&&c===Math.max(b.wide?0:-1,Math.min(1,dy))
+    if(kind==='cut'&&b.open)hit=hit||(vert?a===0&&c*dy>0:c===0&&a*dx>0)
+    if(hit)cells.push({x,y})
+  }
+  b.lock={kind,cells,delay:g.diff===0?2:1}
+ }
+ const {kind,cells,delay}=b.lock
+ b.act={type:delay?'aim':'hit',skill:({ring:'日冕震荡',star:'八方日芒',cut:'蚀日斩'})[kind],cells,count:delay+1,d:'x'}
+}
+
+
+
+function shape(g){
+ const f=g.room+1, q=tier(f), wave=Math.floor(g.room/25),slot=f%10;
+ g.arrivals=[];g.signals=[];g.batch=0;g.waveMsg="";g.survived=null;g.timerCut=0;g.stage=stages[q];g.kind='';g.timer=0;g.event=null;g.relay=false;g.rule='';
+ if(isBoss(g)){
+  const b=g.units.find(v=>v.k==='b')
+  g.relay=f>=80&&f%10===0&&!g.second
+  b.hp+=Math.min(24,wave*2)
+  if(g.relay||g.second)b.hp=Math.ceil(b.hp*.65)
+  b.maxHP=b.hp
+  return
+ }
+ const m=g.units.filter(normal),p=g.units[0]
+ if(f>=6&&slot===8){
+  g.kind=['宝藏房','诅咒房','休息营地'][Math.floor(f/10)%3]
+  g.units=[p];g.tiles=[];g.phase='clear'
+  const pool=relics.map((_,i)=>i).filter(i=>!g.relics.includes(i))
+  g.event={gift:pool.length?pool[Math.floor(rand(g)*pool.length)]:-1}
+  return
+ }
+ const space=()=>floors(g).filter(t=>near(t,p)>=3)
+ function scatter(k,count){
+  for(let i=0;i<count;i++){
+   const cells=space();if(!cells.length)return
+   g.tiles.push({...cells[Math.floor(rand(g)*cells.length)],k,id:featureId(g)})
+  }
+ }
+ if(g.mod==='barrel'){
+   const wall=g.tiles.find(v=>v.k==='w')
+   if(wall){g.tiles.splice(g.tiles.indexOf(wall),1);g.units.push({...wall,k:'o',hp:1,open:0,cool:0,face:1})}
+ }
+ if(f>=11&&slot===3){
+  g.kind='生存房';g.timer=1
+ }
+ if(f>=26){
+  let count=slot===1||slot===6?1:0
+  if(f>=51){
+   scatter(['f','i','m','t','i'][g.zone],g.n===15?5:3)
+   const pool=['k','j','r','n','d','e'].filter(k=>!m.some(v=>v.k===k))
+   if(pool.length&&m.length>2)setRole(m[m.length-1],pool[Math.floor(rand(g)*pool.length)])
+  }
+  if(f>=101){
+    const r=(Math.floor(g.room/5)+g.seed)%4
+    g.rule=['焰雨','寒潮','王卫','毒雾'][r]
+    if(r===2)count++
+    else scatter(['f','i','t','m'][r],4)
+  }
+  if(g.mod==='hunt')count++
+  if(count&&!g.timer)g.kind='精英房'
+  for(let j=0;j<count;j++){
+   let u=m[j];if(u){u.elite=true;u.hp+=2+Math.min(2,Math.floor(wave/3))}
+  }
+ }
+ if(g.up.includes(9)&&g.kind==='精英房')g.shield++;if(g.relics.includes(21)&&g.kind==='精英房')g.shield++
+ if(g.timer)prepareSurvival(g)
+ if(g.blessing){g.shield+=g.blessing;g.blessing=0}
+ if(g.kind==='精英房'){g.encounterName='精英房';g.encounterTip='金标敌人血量更高，清场可选遗物'}
+}
+function settleEvent(g,act){
+ if(!g.event||g.phase!=='clear')return false
+ const gift=g.event.gift
+ if(act==='gift'&&gift>=0&&g.kind!=='休息营地'){
+  if(g.kind==='诅咒房'){if(g.hp<=1)return false;g.hp--;g.blessing=2}
+  g.relics.push(gift);if(gift===11){g.max++;g.hp=Math.min(g.max,g.hp+2)}
+ }else if(act==='heal'&&g.kind==='休息营地')g.hp=Math.min(g.max,g.hp+3)
+ else if(act==='temper'&&g.kind==='休息营地'&&g.relics.length)g.temper=Math.min(3,(g.temper||0)+1)
+ else if(act==='cache'&&g.kind!=='休息营地'){g.coins+=5;g.blessing=1}
+ else if(act!=='skip')return false
+ g.units[0].hp=g.hp;g.event=null;return true
+}
+
 function create(mode,seed,weapon=0,up=[],difficulty=1,tutorial=false){
  let g=start(seed,tutorial&&!mode);g.mode=mode;g.weapon=weapon;g.up=up;g.diff=difficulty;
  g.max=g.hp=5+Number(up.includes(0))+[2,0,-1][difficulty]-Number(weapon===6);
@@ -84,9 +452,9 @@ function create(mode,seed,weapon=0,up=[],difficulty=1,tutorial=false){
 }
 
 function tactical(g){return g.diff>0&&!(g.intro&&g.room===0)}
-function bossName(g){return lords[g.bossId??g.zone]||lords[0]}
+function bossName(g){return g.royal?.hidden?'虚界裁决者':g.eclipse?'蚀日君王':lords[g.bossId??g.zone]||lords[0]}
 function normal(u){return !!u&&!['p','o','b'].includes(u.k)}
-function care(g){return tactical(g)?1:2}
+function care(g){return (tactical(g)?1:2)+Number(g.up.includes(7))}
 // Absolute turn prevents previews, re-planning and saves from consuming shield recovery.
 const guardWait=(g,u)=>u.k==='h'?Math.max(0,(u.shieldReady||0)-g.local):0;
 function blocks(g,u){
@@ -111,7 +479,7 @@ function decorate(g){
  g.layout=card;
  const t=g.tiles.find(t=>t.k==='w');
  const m=g.units.filter(normal);
- if(g.mode===2&&g.mod==='narrow'&&m.length>2){
+ if(g.mode===2&&g.mod==='narrow'&&m.length>1){
    g.units.splice(g.units.indexOf(m.pop()),1);
    if(t)t.k='c'
    const slots=[];
@@ -127,7 +495,7 @@ function decorate(g){
  }
  if(t&&card>=9&&t.k==='w')t.k='c';
  if(card>=3&&card<6&&!m.some(v=>v.k==='s'||v.k==='a')){
-   m[m.length-1].k='s'
+   setRole(m[m.length-1],'s')
  }
  if(card>=6&&card<9){
   const traps=g.tiles.filter(v=>v.k==='t');
@@ -180,6 +548,14 @@ const featureId=g=>20000+(g.featureSerial=(g.featureSerial||0)+1);
 const emptyFloor=(g,q)=>inside(q,g.n)&&!wall(g,q)&&!at(g,q)&&!tile(g,q);
 const floors=g=>Array.from({length:g.n*g.n},(_,i)=>({x:i%g.n+1,y:Math.floor(i/g.n)+1})).filter(q=>emptyFloor(g,q));
 function leaveCorpse(g,u){
+ if(g.royal){
+   if(u.retinue)g.royal.lost=g.local
+   if(!g.royal.hidden&&u.retinue&&['h','s'].includes(u.k)&&!u.revived){
+     const q=[xy(u),...dirs.map(d=>add(u,d))].find(v=>emptyFloor(g,v))
+     if(q)g.tiles.push({...q,k:'y',royalCorpse:true,id:featureId(g),corpseKind:u.k,corpseHP:roleHP(u.k)})
+   }
+   return
+ }
  if(!g.reworkV1||!normal(u)||u.k==='n'||u.revived||!foes(g).some(m=>m.k==='n'&&m.hp>0&&(m.raised||0)<3))return;
  const q=[{x:u.x,y:u.y},...dirs.map(d=>add(u,d))].find(q=>emptyFloor(g,q));
  if(q)g.tiles.push({...q,k:'y',id:featureId(g),corpseKind:u.k,corpseHP:roleHP(u.k)});
@@ -276,12 +652,18 @@ function stair(g){
  let side=rand(g)<.5?-1:1;
  if(tactical(g)){
  // Threats converge from different axes. No guaranteed free kill on the first kick.
- let form=roll(4),h=g.diff===2;
+ let form=roll(g.mode===2&&g.room>=10?7:4),h=g.diff===2;
+ if(form===4||form===5||form===6){
+   const span=form===4?3:form===5?2:4
+   place(form===4?'a':'s',c+side*span,p.y-2);place(form===6?'s':'h',c-side*span,p.y-3)
+   place('o',c+side,p.y-2);place('t',c-side,p.y-2)
+   if(form===6){place('o',c-side*2,p.y-2);place('c',c,p.y-4)}
+ }
  if(form===0){place('s',c,2);place('h',c+side*2,p.y);place('t',c+side*3,p.y-1);place('o',c+side*2,p.y-1)}
  if(form===1){place('s',c+side*3,p.y);place('a',c,p.y-2);place('t',c-side*2,p.y-1);place('o',c-side,p.y-1)}
  if(form===2){place('a',c+side*2,p.y-1);place('h',c-side*2,p.y);place('o',c,p.y-2);place('t',c,p.y-3)}
  if(form===3){place('s',c-2,p.y-2);place('h',c+side,p.y-1);place('o',c+side*3,p.y-1);place('t',c+side*2,p.y-1)}
- const count=Math.min(8,3+Math.min(4,Math.floor((g.room+1)/3))+(h?2:0)+roll(2));
+ const count=g.mode===2?Math.min(11,3+Math.floor(g.room/6)+(h?2:0)+roll(2)):Math.min(8,3+Math.min(4,Math.floor((g.room+1)/3))+(h?2:0)+roll(2));
  for(let i=2;i<count;i++)randomPlace(i===2?'z':i===3&&form===2?'s':'zash'[roll(4)],i%2?4:3);
  randomPlace('c');for(let i=0;i<n-5;i++)randomPlace('w');
  randomPlace('o');randomPlace('t');
@@ -289,7 +671,7 @@ function stair(g){
  return
  }
  place('z',c+side,p.y);place('t',c+side*3,p.y);place('o',c+side*3,p.y-1);
- const count=Math.min(7,2+Math.floor(g.room/3)+(g.diff===2?1:0)+roll(2));
+ const count=g.mode===2?Math.min(9,2+Math.floor(g.room/7)+roll(2)):Math.min(7,2+Math.floor(g.room/3)+(g.diff===2?1:0)+roll(2));
  for(let i=1;i<count;i++)randomPlace('zzash'[roll(g.room<2?3:5)],4);
  randomPlace('c');for(let i=0;i<n-5;i++)randomPlace('w');
  for(let i=0;i<2;i++){randomPlace('o');randomPlace('t')}
@@ -303,12 +685,12 @@ function pull(g,d){
 function supplies(g){
  let sel=()=>Math.floor(rand(g)*items.length),kind=['流浪商人','遗忘祭坛','密室宝箱'][g.room%3];
  let options=[sel(),sel()];if(options[1]===options[0])options[1]=(options[0]+1)%items.length;
- let loot=Math.floor(rand(g)*weapons.length);if(loot===g.weapon)loot=(loot+1)%weapons.length;
+ let loot=Math.floor(rand(g)*9);if(loot===g.weapon)loot=(loot+1)%9;
  g.camp={kind,options,loot}
 }
 function trade(g,choice){
  if(!g.camp||g.phase!=='clear')return false;
- const {kind,options,loot}=g.camp,fee=kind==='流浪商人'?2:0;
+ const {kind,options,loot}=g.camp,fee=kind==='流浪商人'?(g.up.includes(8)?1:2):0;
  if(choice!=='pass'){
  if(g.coins<fee)return false;
  if(choice==='weapon'){if(g.weapon===6){g.max++}if(loot===6){g.max--;g.hp=Math.min(g.hp,g.max)}g.weapon=loot}
@@ -353,18 +735,19 @@ function start(seed=Date.now(),intro=true,armor=false){
  for(let i=0;i<6;i++)g.route.push([Math.floor(rand(g)*2)+(i===0?1:0),Math.floor(rand(g)*4)]);
  if(intro)g.route[0]=[0,0];g.route.push([0,0]);return loadRoom(g);
 }
-function loadRoom(g,custom){
- let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;if(g.sample&&g.room===9)g.n=9;
- g.bossId=g.mode===1&&g.room===14&&g.branch==='bone'?3:g.zone;g.reworkV1=true;g.elementalV2=true;g.featureSerial=0;g.taken=0;g.freeze=false;g.camp=null;g.units=[];g.tiles=[];g.local=0;g.used={};g.shield=g.relics.includes(13)&&(!tactical(g)||isBoss(g))?1:0;g.phase='play';g.choices=[];g.earned=0;
+function loadRoom(g,custom){g.eclipse=false;delete g.royal;
+ let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode===2&&g.room>=50?15:g.mode===2&&g.room>=10?13:g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;if(g.sample&&g.room===9)g.n=9;
+ g.bossId=g.mode===1&&g.room===14&&g.branch==='bone'?3:g.zone;if(g.mode===2&&g.second){g.zone=g.bossId=(g.zone+2)%5}g.reworkV1=true;g.elementalV2=true;g.featureSerial=0;g.taken=0;g.freeze=false;g.camp=null;g.units=[];g.tiles=[];g.local=0;g.used={};g.shield=g.relics.includes(13)&&(!tactical(g)||isBoss(g))?1:0;g.phase='play';g.choices=[];g.earned=0;
  g.hammerV4=isBoss(g)&&g.bossId===0&&g.diff>0;g.encounterV2=!!g.mode&&!custom&&!isBoss(g)&&g.diff>0;delete g.encounterName;delete g.encounterTip;
  if(g.up.includes(1)&&g.room%5===0)g.shield++;
+ if(g.mode===2&&g.room===199&&!custom){kingRoom(g);plan(g);return g}
  if(g.mode&&!custom){
  g.layout=null;g.layoutName='';stair(g);decorate(g);tailorRoom(g);
  if(isBoss(g)&&g.bossId===1){
  const c=(g.n+1)/2;
  [c-3,c+3].forEach((x,i)=>g.tiles.push({id:80+i,k:'g',x,y:c}))
  }
- strengthenBoss(g);plan(g);return g
+ strengthenBoss(g);if(g.mode===2)shape(g);plan(g);return g
  }
  (custom||templates[g.room][idx]).split(' ').forEach(([k,x,y],id)=>{
  x=+x;y=+y;for(let n=0;n<rot;n++)[x,y]=[8-y,x];
@@ -576,6 +959,10 @@ function plan(g){
  u.face=p.x<u.x?-1:1;
  let dx=p.x-u.x,dy=p.y-u.y,dist=near(p,u),h=Math.abs(dx)>=Math.abs(dy),d=h?(dx>0?'r':'l'):(dy>0?'d':'u');
  let a=u.act={type:'rest',cells:[],d};
+ if(u.king){planKing(g,u);continue}
+ if(u.judge){judgePlan(g,u,a);continue}
+ if(u.retinue&&u.restUntil>g.local)continue
+ if(u.retinue&&['e','n'].includes(u.k)){supportPlan(g,u,a);continue}
  if(u.k==='b'){
  u.bossId=g.bossId??g.zone;u.maxHP=u.maxHP||u.hp;
  if(u.eyeV3||u.upgraded&&!hammer(g,u)&&!specialBoss(g,u))u.phase2=u.hp*2<=u.maxHP;
@@ -655,8 +1042,13 @@ function plan(g){
  const o=g.units.find(v=>v.k==='o'&&!v.fuse&&(v.x===u.x||v.y===u.y)&&dirs.some(dir=>ray(g,u,dir).some(c=>eq(c,v))));
  if(o){a.type='aim';a.skill='点火';a.cells=[{x:o.x,y:o.y}];a.target=o.id;continue}
  }
- if(g.local>0&&u.k==='h'&&!guardWait(g,u)&&tactical(g)&&(g.diff===2||g.room>=2)&&dist<=2&&(!dx||!dy)&&!wall(g,add(u,d))){
+ if(g.local>0&&u.k==='h'&&(!u.retinue||g.royal?.hidden||g.units.some(v=>v.king&&!v.open))&&!guardWait(g,u)&&tactical(g)&&(g.diff===2||g.room>=2)&&dist<=2&&(!dx||!dy)&&!wall(g,add(u,d))){
  a.type='hit';a.brace=true;a.cells=[add(u,d),add(u,d,2)].filter(q=>!wall(g,q));continue
+ }
+ if(u.retinue&&u.k==='s'&&g.local>0&&Math.abs(dx)===Math.abs(dy)&&g.units.some(v=>v.king&&v.open)){
+   a.type='hit';a.skill='暮光斜射'
+   for(let i=1;i<g.n;i++){let v={x:u.x+i*Math.sign(dx),y:u.y+i*Math.sign(dy)};if(!inside(v,g.n))break;a.cells.push(v);if(wall(g,v)||at(g,v))break}
+   continue
  }
  if(g.local>0&&u.k==='s'&&(!dx||!dy)){
  a.type='hit';for(let n=1;n<g.n;n++){let v=add(u,d,n);if(!inside(v,g.n))break;a.cells.push(v);if(wall(g,v))break}continue}
@@ -714,16 +1106,16 @@ function plan(g){
  }
 }
 function choose(g){
- let pool=relics.map((_,i)=>i).filter(i=>!g.relics.includes(i)&&((g.mode?(g.room+2)%5===0:g.room===5)?[3,4,5,8,11,12,13,14].includes(i):i<12||i>=15&&g.mode&&g.room>=4));
+ let pool=relics.map((_,i)=>i).filter(i=>!g.relics.includes(i)&&(g.mode===2?true: i<21&&((g.mode?(g.room+2)%5===0:g.room===5)?[3,4,5,8,11,12,13,14].includes(i):i<12||i>=15&&g.mode&&g.room>=4)));
  if(pool.length<3)return pool;let out=[];function pick(list){if(!list.length)return;let k=list[Math.floor(rand(g)*list.length)];out.push(k);pool=pool.filter(a=>a!==k)}
  let groups=[[0,1,2,6,9,10,15,16],[3,4,5,9,17,18],[7,8,11,19,20]];
- if(g.relics.length)pick(pool.filter(i=>groups.some(group=>group.includes(i)&&g.relics.some(j=>group.includes(j)))));
- pick(pool.filter(i=>[8,11,4,12,13,14].includes(i)));while(out.length<3)pick(pool);return out
+ if(g.mode===2&&g.relics.length%3===0)pick(pool.filter(i=>i>=21));if(g.relics.length)pick(pool.filter(i=>groups.some(group=>group.includes(i)&&g.relics.some(j=>group.includes(j)))));
+ if(out.length<3)pick(pool.filter(i=>[8,11,4,12,13,14].includes(i)));while(out.length<3)pick(pool);return out
 }
 function next(g,choice){
  if(g.phase!=='clear'||g.camp)return false;
  if(g.choices.length){if(choice==='pass'&&g.choices.length<3){g.coins+=2}else{if(!g.choices.includes(choice))return false;g.relics.push(choice);if(choice===11){g.max++;g.hp=Math.min(g.max,g.hp+2)}}}
- g.room++;loadRoom(g);return true
+ g.second=false;g.room++;loadRoom(g);return true
 }
 function step(g,d,visual=true,item=-1,itemDir){
  const blastStart=g.blasts;
@@ -747,27 +1139,47 @@ function step(g,d,visual=true,item=-1,itemDir){
  const has=n=>g.relics.includes(n),once=n=>{if(!has(n)||g.used[n])return false;g.used[n]=true;return true};
  function fx(type,a,b=a,extra={}){if(visual)events.push({type,x:a.x,y:a.y,tx:b.x,ty:b.y,id:a.id,...extra})}
  function heal(n){p.hp=Math.min(g.max,p.hp+n)}
- function hurt(u,n,cause){
+ function hurt(u,n,cause,origin=p){
+ if(g.phase==='ritual')return
+ const firstStrike=()=> {
+   if(g.outfit!==6||enemy||cause!=='kick'||u!==target||u.k!=='b'||u.voidJudged)return 0
+   u.voidJudged=true;notes.push('虚界裁决 · 伤害 +2');return 2
+ }
+ if(u?.king&&u.hp>0&&!u.open){
+   const side=kingSide(u,origin.x)
+   if(side<0||!u.armor[side]){if(!enemy)notes.push(side<0?'中列封印 · 踢两侧肩甲':'此侧已破 · 绕到另一侧');return}
+   const dealt=Math.min(u.armor[side],n+firstStrike())
+   u.armor[side]-=dealt;fx('hurt',u,u,{n:dealt,dead:false})
+   if(!u.armor[side]){
+    fx('shatter',{id:u.id,x:u.x+(side?1:-1),y:u.y});u.lock=null;u.recover=1;cancel.add(u.id)
+    if(!u.armor[0]&&!u.armor[1]){u.open=1;u.recover=2;u.cycle=0;notes.push('双肩尽碎 · 六格均可伤害核心')}
+    else notes.push((side?'右':'左')+'肩击破 · 攻击中断')
+   }
+   return
+ }
  if(!u||u.hp<=0||u.k==='b'&&!u.open)return;
- if(u.k==='o'){g.blasts++;u.hp=0;burn.push(u);return}
+ n+=firstStrike();if(u.k==='o'){g.blasts++;u.hp=0;burn.push(u);return}
  if(u===p){
- if(cause==='blast'&&once(4))return;
+ if(cause==='spike'&&tile(g,p)?.k!=='m'&&once(22))return; if(cause==='blast'&&once(4))return;
  if(g.armor){g.armor=false;return}
  if(g.used.guard){g.used.guard=false;return}
  let absorb=Math.min(g.shield,n);g.shield-=absorb;n=Math.min(n-absorb,2-loss);if(n<=0)return;loss+=n;g.reason=cause;
  }else if(cause==='ally'&&has(7))n++;
- u.hp=Math.max(0,u.hp-n);if(!u.hp&&u===p&&g.bag.includes(5)){g.bag.splice(g.bag.indexOf(5),1);u.hp=1;loss=2;notes.push('不灭石救了你')}fx('hurt',u,u,{n,dead:!u.hp});
- if(!u.hp&&u!==p&&!u.revived){leaveCorpse(g,u);g.kills++;if(g.weapon===6&&!g.used.reap&&p.hp){heal(1);g.used.reap=true}if(!enemy){chain++;if(chain===2&&once(9)&&p.hp)heal(1)}else if(cause==='ally')notes.push('借刀击杀')}
+ u.hp=Math.max(0,u.hp-n);if(g.royal&&u!==p)checkSacrifice(g);if(!u.hp&&u===p&&once(24)){u.hp=1;loss=2;notes.push('暮钟 · 保留 1 心')}if(!u.hp&&u===p&&g.up.includes(3)&&!g.bandaged){g.bandaged=true;u.hp=1;loss=2;notes.push('救急绷带 · 保留 1 心')}if(!u.hp&&u===p&&g.bag.includes(5)){g.bag.splice(g.bag.indexOf(5),1);u.hp=1;loss=2;notes.push('不灭石救了你')}fx('hurt',u,u,{n,dead:!u.hp});
+ if(!u.hp&&u!==p&&!u.revived){leaveCorpse(g,u);g.kills++;
+ if(g.outfit===5&&!g.used.nightHeal&&p.hp>0&&p.hp<g.max){
+   heal(1);g.used.nightHeal=true;notes.push('永夜汲取 · 生命 +1')
+ }if(g.weapon===6&&!g.used.reap&&p.hp){heal(1);g.used.reap=true}if(!enemy){chain++;if(chain===2&&once(9)&&p.hp)heal(1)}else if(cause==='ally')notes.push('借刀击杀')}
  }
- function crack(t){if(t?.k==='c'){g.tiles.splice(g.tiles.indexOf(t),1);g.coins+=2;fx('break',t);notes.push('暗匣 +2')}}
+ function crack(t){if(t?.k==='c'){g.tiles.splice(g.tiles.indexOf(t),1);let pay=has(23)?4:2;g.coins+=pay;fx('break',t);notes.push('暗匣 +'+pay)}}
  function bombs(){
  while(burn.length){let wave=burn.splice(0).sort((a,b)=>a.y-b.y||a.x-b.x);
- for(let o of wave){fx('blast',o);let within=u=>Math.max(Math.abs(o.x-u.x),Math.abs(o.y-u.y))<=1;
+ for(let o of wave){const powder=g.up.includes(5)&&!g.used.powder;g.used.powder=true;fx('blast',o);let within=u=>u.king?kingDistance(u,o)<=1:Math.max(Math.abs(o.x-u.x),Math.abs(o.y-u.y))<=1;
  for(let u of g.units.filter(within)){
     if(!enemy&&u.hp>0&&hammer(g,u)&&u.lock&&!u.open){
       expose(u,Math.max(2,near(u,p)+1));notes.push('火药打断 · 锤击取消');continue
     }
-    hurt(u,2+(u!==p&&has(3)?1:0),'blast')
+    hurt(u,2+Number(u!==p&&powder)+(u!==p&&has(3)?1:0),'blast',o)
  }
  for(let t of g.tiles.filter(within))crack(t)}}
  }
@@ -832,7 +1244,7 @@ function spike(u,dir){
  if(!enemy&&!g.used.strike&&u.k!=='o'){
  if(g.weapon===0&&block){hurt(u,1,'crash');g.used.strike=true}
  if(g.weapon===2){let z=foes(g).filter(e=>e!==u).sort((a,b)=>near(a,u)-near(b,u))[0];if(z){hurt(z,2,'crash');fx('spike',z);g.used.strike=true}}
- if(g.weapon===5&&block){for(let z of foes(g))if(Math.max(Math.abs(z.x-u.x),Math.abs(z.y-u.y))<=1)hurt(z,2,'crash');fx('blast',{x:u.x,y:u.y,id:-1});g.used.strike=true}
+ if(g.weapon===5&&block){for(let z of foes(g))if((z.king?kingDistance(z,u)<=1:Math.max(Math.abs(z.x-u.x),Math.abs(z.y-u.y))<=1))hurt(z,2,'crash',u);fx('blast',{x:u.x,y:u.y,id:-1});g.used.strike=true}
  }
  hurt(u,1+(block&&has(0)&&u!==p?1:0),'crash');let rubble=tile(g,a)?.k==='c';crack(tile(g,a));
  if(rubble&&!enemy&&once(16)){let back=at(g,add(a,dir));if(back&&back!==p)hurt(back,1,'crash')}
@@ -840,7 +1252,7 @@ function spike(u,dir){
  if(g.weapon===8&&g.altWeapon)g.used.strike=true;
  let rev={l:'r',r:'l',u:'d',d:'u'}[dir],q=add(u,rev);if(!wall(g,q)&&!at(g,q)){Object.assign(u,q);cancel.add(u.id);spike(u,rev)}
  }
- if(m){hurt(m,1,'crash');if(m.k!=='b')cancel.add(m.id);if(!linked&&has(1)&&m.hp&&m!==p&&m.k!=='b')push(m,dir,1,true)}
+ if(m){if(!(m.king&&u.k==='o'))hurt(m,1,'crash',a);if(m.k!=='b')cancel.add(m.id);if(!linked&&has(1)&&m.hp&&m!==p&&m.k!=='b')push(m,dir,1,true)}
  if(!enemy&&((was&&!u.hp&&u.k!=='o')||(alive&&!m.hp&&m.k!=='o'))){
  if(once(10))g.shield++;if(has(2)&&!spent.has('shards')){spent.add('shards');for(let e of foes(g))if(near(u,e)===1)hurt(e,1,'crash')}}
  break}
@@ -854,12 +1266,41 @@ function spike(u,dir){
  else if(item===9){g.bait=add(p,itemDir);fx('spike',g.bait)}
  else if(item>=0){
  let z=foes(g).filter(u=>u.k!=='b'||(item===0&&u.open)).sort((a,b)=>near(a,p)-near(b,p))[0];
- if(item===0){fx('blast',{x:z.x,y:z.y,id:-1});for(let t of g.units)if(t!==p&&Math.max(Math.abs(t.x-z.x),Math.abs(t.y-z.y))<=1)hurt(t,2,'blast')}
+ if(item===0){fx('blast',{x:z.x,y:z.y,id:-1});for(let t of g.units)if(t!==p&&(t.king?kingDistance(t,z)<=1:Math.max(Math.abs(t.x-z.x),Math.abs(t.y-z.y))<=1))hurt(t,2,'blast',z.king?p:z)}
  if(item===6){cancel.add(z.id);hurt(z,2,'kick');fx('spike',z)}
  }else if(target){
- fx('kick',p,target);if(blocks(g,target)){notes.push('铁卫已挡下这一脚，接下来 3 回合可反击')}
+ fx('kick',p,target.king?v:target);if(target.king&&!target.open){
+  const side=kingSide(target,v.x)
+  let n=2
+  if(side>=0&&target.armor[side]){
+   if(g.weapon===10&&!g.used.voidKick){g.used.voidKick=true;g.shield++;n++;notes.push('裂空 · 盾 +1')}
+ if(g.weapon===9&&!g.used.star){g.used.star=true;n+=2}
+   if(g.temper&&!g.used.temper){n+=g.temper;g.used.temper=true}
+   if(once(8))n++
+  }
+  hurt(target,n,'kick',v)
+ }else if(target.judge&&target.act.front&&eq(p,add(target,target.act.front))&&!g.freeze){
+   target.strike=xy(p);target.strikeAt=g.local;notes.push('虚界壁垒 · 正面被挡')
+ }else if(target.king&&(target.act?.counter||target.sealed)){notes.push('反击架势 · 此脚被挡')}
+ else if(blocks(g,target)){notes.push('铁卫已挡下这一脚，接下来 3 回合可反击')}
  else if(target.k==='b'&&!target.open){notes.push('铁甲未开，躲开锤击')}
- else{if(target.k!=='o')hurt(target,1+Number(target.k==='b'&&tactical(g))+(once(8)?1:0)+(target.k==='b'&&once(12)?1:0),'kick');
+ else{if(target.k!=='o'){
+ if(target.king&&target.open&&g.diff>0){
+   if(target.strikePos&&eq(p,target.strikePos)&&target.strikeTurn===g.local-1){
+     target.counter={x:p.x,y:p.y};delete target.strikePos
+   }else{target.strikePos={x:p.x,y:p.y};target.strikeTurn=g.local}
+  }
+  if(target.retinue&&['n','e'].includes(target.k)){cancel.add(target.id);delete target.channel;notes.push('施法打断')}
+ if(target.judge&&target.style==='shield'&&eq(p,add(target,target.front||target.act.d))){
+   if(target.strikeAt===g.local-1&&eq(p,target.strike)){target.counter=xy(p);delete target.strikeAt}
+   else {target.strikeAt=g.local;target.strike=xy(p)}
+ }
+ let power=0; if(target.k==='b'&&g.up.includes(4)&&!g.used.tip){power++;g.used.tip=true}
+ if(g.weapon===10&&!g.used.voidKick){g.used.voidKick=true;g.shield++;power++;notes.push('裂空 · 盾 +1')}
+ if(g.weapon===9&&!g.used.star){power+=2;g.used.star=true}
+ if((target.elite||target.k==='b')&&once(26))power+=2
+ if(g.temper&&!g.used.temper){power+=g.temper;g.used.temper=true}
+ hurt(target,1+power+Number(target.k==='b'&&tactical(g))+(once(8)?1:0)+(target.k==='b'&&once(12)?1:0),'kick')}
  if(target.k!=='b'){
  if(drag){fx('fly',target,v);Object.assign(target,v);cancel.add(target.id);spike(target)}else {
  let n=target.k==='h'?1:2;
@@ -891,14 +1332,37 @@ function spike(u,dir){
  }else if(d!=='x'){fx('walk',p,v);Object.assign(p,v);spike(p,d)}else fx('wait',p);
  for(let o of g.units)if(o.k==='o'&&o.hp&&o.fuse&&!--o.fuse)hurt(o,1,'blast');
  bombs();collectWaves(g,foes(g).find(u=>u.k==='b'));transitionHammer();if(g.blasts-blastStart>=3)g.triples=(g.triples||0)+1;g.combo=Math.max(g.combo,chain);
- if(chain>=2&&!g.used.combo){g.coins++;g.used.combo=true}
+ if(chain>=2&&!g.used.combo){if(g.up.includes(6))g.shield++;g.coins++;g.used.combo=true}
  // Each announced shield stance expires after this action, even on a miss or interrupt.
  for(let guard of foes(g))if(guard.act.brace)guard.shieldReady=g.local+3;
  enemy=true;if(g.freeze){for(let m of foes(g))cancel.add(m.id);g.freeze=false}
  for(let u of foes(g).sort((a,b)=>Number(a.act.type==='walk')-Number(b.act.type==='walk')||a.id-b.id)){
- if(!p.hp||u.hp<=0||cancel.has(u.id)){if(u.k==='n'){u.ritual=0;delete u.corpseTarget}if(g.reworkV1&&u.k==='e'&&u.act.weaveNext!=null){u.weaveCycle=u.act.weaveNext;u.weaveReady=g.local+2}continue}
+ if(g.royal&&(g.phase==='ritual'||!foes(g).some(v=>v.k==='b')))break
+ if(!p.hp||u.hp<=0||cancel.has(u.id)){
+ if(u.retinue)delete u.channel;if(u.k==='n'){u.ritual=0;delete u.corpseTarget}if(g.reworkV1&&u.k==='e'&&u.act.weaveNext!=null){u.weaveCycle=u.act.weaveNext;u.weaveReady=g.local+2}continue}
  let {type,cells,d:dir}=u.act;
  const skill=u.act.skill;
+ if(u.judge){if(judgeAct(g,u,fx,hurt,push,notes))bossHit=true;continue}
+ if(u.retinue&&['n','e'].includes(u.k)){supportAct(g,u,fx,shift,cancel,notes);continue}
+ if(u.king){
+  if(u.act.counter){
+   fx('attack',u,u,{cells,kind:'b'})
+   if(eq(p,u.counter)){hurt(p,2,'b');bossHit=true;u.sealed={...u.counter}}
+   delete u.counter
+   continue
+  }
+  if(type==='rest')u.recover=Math.max(0,u.recover-1)
+  if(type==='aim')u.lock.delay--
+  
+if(type==='hit'){
+   fx('attack',u,u,{cells,kind:'b'})
+   if(cells.some(q=>eq(p,q))){hurt(p,g.diff===0?1:2,'b');bossHit=true}
+   for(let q of cells){let o=at(g,q);if(o?.k==='o')hurt(o,1,'blast')}
+   u.lock=null;u.cycle++;if(!u.open)u.recover=1
+   bombs()
+  }
+  continue
+ }
  if(type==='summon'&&u.upgraded&&u.summonCast){
    const cast=u.summonCast;let namesSpawned=[];
    const available=Math.max(0,Math.min([1,2,3][g.diff]-foes(g).filter(m=>m.summoned).length,[1,3,4][g.diff]-foes(g).filter(normal).length));
@@ -1095,20 +1559,29 @@ function spike(u,dir){
  if(isBoss(g)&&!g.units.some(u=>u.k==='b'&&u.hp>0))g.units=g.units.filter(u=>u===p||u.k==='o');
  g.units=g.units.filter(u=>u===p||u.hp>0);
  if(g.reworkV1)g.tiles=g.tiles.filter(t=>t.expires==null||t.expires>g.local);
- if(p.hp<=0)g.phase='lost';
- else if(!foes(g).length){
+ if(g.royal){royalWaves(g,fx,notes);checkSacrifice(g)}
+if(p.hp<=0)g.phase='lost';
+ else if(g.timer?g.local>=g.timer:!foes(g).length){
+ if(g.timer){g.survived=foes(g).length;g.units=g.units.filter(v=>v===p||v.k==='o')}
+ if(!g.taken&&!loss&&has(27))heal(1)
+ if(g.relay){g.phase='clear';g.choices=[];g.camp=null;notes.push('首战告捷 · 迎战第二位首领')}
+ else {
  g.coins+=2;if(g.sample||(!g.mode&&g.room===6)||(g.mode===1&&g.room===19)){g.phase='won';g.coins+=8}else{
  g.phase='clear';
  if(g.mode){
- if(isBoss(g)){heal(g.diff===0?3:g.diff===1?1:0);g.coins+=6}else if(!g.diff&&g.room%2===0)heal(1);
- if((g.room+1)%5===2||(g.room+1)%5===4){g.choices=choose(g);if(!g.choices.length){supplies(g);g.camp.kind='深渊补给'}}else supplies(g)
+ if(g.eclipse){
+   delete g.royal.gate;g.coins+=200
+   if(g.royal.hidden){g.coins+=500;g.royal.won=true}
+ }if(isBoss(g)){heal((g.diff===0?3:g.diff===1?1:0)+Number(g.mode===2&&g.up.includes(11)));g.coins+=6}else if(!g.diff&&g.room%2===0)heal(1);
+ if(g.mode===2&&g.kind==='精英房')g.coins+=g.mod==='hunt'?6:3;
+ if(g.mode===2&&g.kind==='精英房'||(g.room+1)%5===2||(g.room+1)%5===4){g.choices=choose(g);if(!g.choices.length){supplies(g);g.camp.kind='深渊补给'}}else supplies(g)
  }else{if(!g.diff&&[2,5].includes(g.room)||g.diff===1&&g.room===5)heal(1);if([1,3,5].includes(g.room))g.choices=choose(g)}
  }
- }else plan(g);
+ }}else if(g.phase==='play'){if(g.timer)survivalStep(g,fx);plan(g)}
  if(g.blasts-blastStart>=2&&once(18))g.shield++;g.taken+=loss;g.hp=p.hp;g.earned=g.coins-before;
  return {events,chain,notes,loss,hammerHit,bossHit,earned:g.earned}
 }
-return {sample,practiceScene,bossName,normal,guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
+return {ascend:descend,prepareSurvival,settleEvent,tier,stages,sample,practiceScene,bossName,normal,guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
 })();
 if(typeof module!=='undefined')module.exports=Dungeon;
 
