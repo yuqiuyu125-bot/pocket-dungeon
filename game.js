@@ -163,18 +163,30 @@ function saveAudioPrefs(){
  practice.meta.active=practice.hot;
  if(typeof Vault!=='undefined')storage=Vault.write(key,{v:2,g:practice.g,meta:practice.meta,best:practice.best})
 }
-function notify(s,ms=2400){message=s;until=performance.now()+ms;hint()}
+const embersInfo=['余焰','玩家踏入时，或回合结束时仍站在已有的余焰上，受 1 点伤害。每回合最多一次，小怪免疫。'];
+const iceTrailInfo=['冰痕','沿进入方向多滑一格，落点可以是空地或冰面。'];
+const temporaryRiftInfo=['临时裂隙',E.terrain.v[1]+'由裂隙织者生成，持续 5 步。'];
+function terrainInfo(t){
+ if(!t)return null;
+ if(t.bossFire)return embersInfo;
+ if(t.iceTrail)return iceTrailInfo;
+ if(t.k==='v'&&t.riftPair!=null)return temporaryRiftInfo;
+ return E.terrain[t.k];
+}
+let showTerrainHint=false;
+function notify(s,ms=2400,terrain=false){message=s;until=performance.now()+ms;showTerrainHint=terrain;hint()}
 function toast(s){let p=$('#pop');p.textContent=s;p.className='';void p.offsetWidth;p.className='show'}
 const bossTips=['避锤后贴身踢击','踢桶撞阀或躲开炉压爆发','利用冰面走位，诱它撞柱碎甲','踢灭亮灯破盾','连续避开两轮／两次踢亮镜'];
 function hint(){
  let t='',b=E.foes(g).find(q=>q.k==='b');
+ const terrainHint=showTerrainHint&&performance.now()<until;
  if(!storage)t='存储不可用，进度仅在当前页面保留';
  else if(preview)t=preview.text;
  else if(fx?.replay)t='关键一脚 · 回放中';
  else if(g.phase==='clear')t='房间清空　旧币 +'+g.earned+(g.camp?'　'+g.camp.kind:'');
  else if(g.phase==='lost')t='倒在了'+E.label(g);
  else if(g.phase==='won')t='封炉已破，长夜将尽';
- else if(performance.now()<until&&message==='前方有阻挡')t=message;
+ else if(performance.now()<until&&(showTerrainHint||message==='前方有阻挡'))t=message;
  else if((g.hammerV4||b?.upgraded)&&b&&!preview&&!fx){
    let status='';
    if(b.act.type==='summon')t='增援 '+b.act.cells.map(q=>E.names[q.k]).join('、')+' · 下一步';
@@ -206,10 +218,12 @@ function hint(){
  else if(b)t=b.open?'弱点暴露 · 还可行动 '+b.open+' 次':practice&&!g.local?'向右踢桶撞阀 · 也可以诱敌撞墙':(b.act.skill||'即将攻击')+' · '+bossTips[g.bossId??g.zone];
  else if(E.foes(g).some(e=>e.act.skill)){let m=E.foes(g).find(e=>e.act.skill);t=E.names[m.k]+' · '+m.act.skill+'　长按预览后果'}
  else if(E.foes(g).some(e=>e.act.type==='hit'))t='红色斜纹即将受击，也能伤到敌人';
- else if(g.mode)t=['地刺点燃相邻桶 · 长按预览','岩浆也会灼伤敌人','踩冰会多滑一格','绿色毒沼会造成伤害','紫色裂隙成对传送'][g.zone];else t=['点相邻格行动，长按可预览','借斧兵的刀，砍向它的同伴','让怪物挡在你和弩手之间','铁棺卫只能被踢退一格','远离爆炸，火药桶能连环引爆','穿过前哨，前方就是封炉祭坛'][g.room];
+ else if(g.mode)t=['地刺点燃相邻桶 · 长按预览','岩浆也会灼伤敌人','冰面前方有空地才会滑行','绿色毒沼会造成伤害','裂隙出口空闲时才会传送'][g.zone];else t=['点相邻格行动，长按可预览','借斧兵的刀，砍向它的同伴','让怪物挡在你和弩手之间','铁棺卫只能被踢退一格','远离爆炸，火药桶能连环引爆','穿过前哨，前方就是封炉祭坛'][g.room];
+ const hintBox=$('#hint');
+ hintBox.classList.toggle('terrain-details',terrainHint&&t===message);
  if($('#hintText').textContent!==t){
  $('#hintText').textContent=t;
- $('#hint').dataset.state=preview?(t.includes('安全')?'ready':'warn'):b?.open||g.phase==='clear'?'ready':E.foes(g).some(u=>['hit','aim','summon'].includes(u.act?.type))?'warn':''
+ hintBox.dataset.state=preview?(t.includes('安全')?'ready':'warn'):b?.open||g.phase==='clear'?'ready':E.foes(g).some(u=>['hit','aim','summon'].includes(u.act?.type))?'warn':''
  }
 }
 function bossHud(){
@@ -499,7 +513,7 @@ const guides={
  j:'点燃火药桶，及时踢开或用熄火砂。',k:'直线拉动目标，诱导敌人踏刺。',r:'沿预告冲撞，侧移引它撞墙。',n:'普通敌人在祭司存活时留下残骸。蓄力两步复活原种类、半血；每名祭司最多三次。占住残骸或踢断仪式。',d:'放置腐木，踢碎障碍打开通路。',e:'空间牵引标记玩家位置与落点；空间换位转移同伴；临时裂隙持续五步。施法后冷却两步，侧移或踢击可打断。'
 };
 const bookCards=()=>'<h3>五位首领</h3>'+E.lords.map((n,i)=>goods('boss',i,n,bossTips[i]+['。标准／险境下躲锤才破甲，半血时十字锤预警两步。','。熔浆喷发、环形火浪、焰墙横扫；场地余焰每步伤害玩家。正常炉温3满，半血2满，躲过炉压爆发或踢桶入阀破甲。','。冲锋路径留下4步滑冰面，预警后生成6步冰柱。半血折返，诱撞柱碎甲。','。亮灯轮转仍保留上次踢击进度，连续躲过两轮可反击。','。四种招式随战况和种子换序；半血追加追击射线，残血每轮双重攻击。连续完整躲过两轮，或踢亮镜两次立即破甲。'][i])).join('')+'<h3>十种敌人</h3>'+Object.keys(guides).map(k=>goods('mob',k,E.names[k],guides[k])).join('');
-function help(){modal('book','地牢手册',(onTitle?btn('trialMenu','v0.4 样板战')+btn('sample','体验焚炉暴君 · 不覆盖存档','secondary'):'')+bookCards()+'<h3>标准与险境</h3><p>铁棺卫面前的金弧表示它会格挡正面踢击。盾击后，脚下的青色短条表示还有几回合不能格挡。第一回合它会休整，后两回合能移动和普通攻击。斧兵也能打到正前方第二格，后期一击扣两颗心。</p><p>远征和无尽的首领有护卫，击破首领即可过关。弱点暴露时每脚基础伤害两点。补给点原地治疗一点，治疗药剂仍能恢复两点。轻松模式沿用旧版节奏。</p><h3>深渊远征</h3><p>远征共 20 层，无尽模式没有终点。每 5 层一场首领战。打开右侧行囊或顶部武器图标使用道具。道具的回合消耗可在行囊查看。第 14 层结束后可选冰墓或骨殿。沿途的商店只花局内旧币。成就解锁开局武器，营地锻造永久提升能力。</p><h3>行动</h3><p>点相邻格或按方向键走一步。遇到敌人就踹飞两格，自己留在原地。按空格或沙漏等待。长按方向或相邻格预览，松手取消。电脑也可按住 Shift 加方向键。</p><h3>活下来</h3><p>斜纹实框是本步攻击或引信爆炸；虚框是蓄力，蓝色虚线是第二束或弩箭目前被挡后的潜在线路；点框是召唤、点火、复生、筑障、空间转移或裂隙。格角数字表示当前重叠的预警来源数，不等于伤害。弩箭当前遮挡物可能被踢走，长按确认实际结算。踢走怪物可打断它。普通小怪互相误伤，首领直接攻击不伤小怪；火药桶爆炸与原有地形伤害仍然有效。每回合最多损失两颗心。</p><h3>制造连锁</h3><p>撞墙和撞怪都能追加伤害。地刺能点燃相邻的桶，桶碰到障碍会爆炸，波及周围八格。金色裂墙藏着两枚旧币。</p><h3>敌人</h3><p>腐尸贴身抓击。斧兵横扫三格。弩箭会被前方物体拦截。铁棺卫只能被踢退一格。标准与险境中，铸刑官落空才露出炉心，蓄力时可用桶爆炸打断。首领血量跨过 75%、50%、25% 会排队召唤援军，紫格提前预告，援军登场后休整一步。轻松档只在半血召唤一次。</p><p class="small">第 2、4、6 室后选择遗物。清空六室，击倒铸刑官。旧币自动解锁外观。点击远处的怪物或机关查看详情。</p>'+btn('back','知道了'))}
+function help(){modal('book','地牢手册',(onTitle?btn('trialMenu','v0.4 样板战')+btn('sample','体验焚炉暴君 · 不覆盖存档','secondary'):'')+bookCards()+'<h3>标准与险境</h3><p>铁棺卫面前的金弧表示它会格挡正面踢击。盾击后，脚下的青色短条表示还有几回合不能格挡。第一回合它会休整，后两回合能移动和普通攻击。斧兵也能打到正前方第二格，后期一击扣两颗心。</p><p>远征和无尽的首领有护卫，击破首领即可过关。弱点暴露时每脚基础伤害两点。补给点原地治疗一点，治疗药剂仍能恢复两点。轻松模式沿用旧版节奏。</p><h3>深渊远征</h3><p>远征共 20 层，无尽模式没有终点。每 5 层一场首领战。打开右侧行囊或顶部武器图标使用道具。道具的回合消耗可在行囊查看。第 14 层结束后可选冰墓或骨殿。沿途的商店只花局内旧币。成就解锁开局武器，营地锻造永久提升能力。</p><h3>行动</h3><p>点相邻格或按方向键走一步。遇到敌人就踹飞两格，自己留在原地。按空格或沙漏等待。长按方向或相邻格预览，松手取消。电脑也可按住 Shift 加方向键。</p><h3>活下来</h3><p>斜纹实框是本步攻击或引信爆炸；虚框是蓄力，蓝色虚线是第二束或弩箭目前被挡后的潜在线路；点框是召唤、点火、复生、筑障、空间转移或裂隙。格角数字表示当前重叠的预警来源数，不等于伤害。弩箭当前遮挡物可能被踢走，长按确认实际结算。踢走怪物可打断它。普通小怪互相误伤，首领直接攻击不伤小怪；火药桶爆炸与原有地形伤害仍然有效。每回合最多损失两颗心。</p><h3>地形</h3>'+[E.terrain.f,embersInfo,E.terrain.i,iceTrailInfo,E.terrain.v,temporaryRiftInfo].map(([name,info])=>'<p><strong>'+name+'</strong>　'+info+'</p>').join('')+'<h3>制造连锁</h3><p>撞墙和撞怪都能追加伤害。地刺能点燃相邻的桶，桶碰到障碍会爆炸，波及周围八格。金色裂墙藏着两枚旧币。</p><h3>敌人</h3><p>腐尸贴身抓击。斧兵横扫三格。弩箭会被前方物体拦截。铁棺卫只能被踢退一格。标准与险境中，铸刑官落空才露出炉心，蓄力时可用桶爆炸打断。首领血量跨过 75%、50%、25% 会排队召唤援军，紫格提前预告，援军登场后休整一步。轻松档只在半血召唤一次。</p><p class="small">第 2、4、6 室后选择遗物。清空六室，击倒铸刑官。旧币自动解锁外观。点击远处的怪物或机关查看详情。</p>'+btn('back','知道了'))}
 $('.dialog').onclick=e=>{
  let id=e.target.closest('button')?.dataset.do;if(!id)return;sfx('tap');
  menuAction(id);if(id==='back')resume();if(id==='help')help();if(id==='skin')wardrobe();
@@ -542,7 +556,9 @@ function release(e){
  if(!held||held.id!==e.pointerId)return;
  let {peek,d,q}=held;clearHold();if(peek)return;
  if(d)move(d);else if(q){
- let u=E.at(g,q)||E.tile(g,q);if(u)notify((u.k==='b'?bossTitle():u.icePillar?'临时冰柱':u.bossFire?'余焰':E.names[u.k])+' · '+(E.terrain[u.k]?.[1]||({g:'把桶踢入炉阀',q:'新深渊之眼：踢亮镜两次折射光线',l:'踢两次熄灭骨灯',y:(u.corpseKind?E.names[u.corpseKind]+'残骸 · ':'')+'占住残骸阻止复生'})[u.k]||{p:'点身旁的格子移动或踢击',o:'碰撞爆炸，波及八格',t:'刺伤目标，点燃相邻桶',w:'把怪物踢到墙上',c:'击碎可得 2 枚旧币'}[u.k]||(u.hp+' 生命 · '+(E.guardWait(g,u)?'格挡冷却 '+E.guardWait(g,u)+' 回合':E.blocks(g,u)?'正面格挡':({hit:'即将攻击',rest:'正在休整',walk:'准备移动',aim:'正在蓄力',open:'炉心暴露'})[u.act.type]))),2400);else notify('只能走到相邻的格子',1000)}
+ const t=E.tile(g,q),info=terrainInfo(t);
+ if(info){notify(info.join(' · '),5200,true);return}
+ let u=E.at(g,q)||t;if(u)notify((u.k==='b'?bossTitle():u.icePillar?'临时冰柱':E.names[u.k])+' · '+(({g:'把桶踢入炉阀',q:'新深渊之眼：踢亮镜两次折射光线',l:'踢两次熄灭骨灯',y:(u.corpseKind?E.names[u.corpseKind]+'残骸 · ':'')+'占住残骸阻止复生'})[u.k]||{p:'点身旁的格子移动或踢击',o:'碰撞爆炸，波及八格',t:'刺伤目标，点燃相邻桶',w:'把怪物踢到墙上',c:'击碎可得 2 枚旧币'}[u.k]||(u.hp+' 生命 · '+(E.guardWait(g,u)?'格挡冷却 '+E.guardWait(g,u)+' 回合':E.blocks(g,u)?'正面格挡':({hit:'即将攻击',rest:'正在休整',walk:'准备移动',aim:'正在蓄力',open:'炉心暴露'})[u.act.type]))),2400);else notify('只能走到相邻的格子',1000)}
 }
 for(let el of [cv,...document.querySelectorAll('.pad button')]){
  el.onpointerdown=press;el.onpointerup=release;el.onpointercancel=clearHold;el.onlostpointercapture=clearHold;el.oncontextmenu=e=>e.preventDefault();
