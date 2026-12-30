@@ -88,3 +88,31 @@ for (const secret of [true, false]) {
   assert.equal(g.room,200)
   assert(!g.royal)
 }
+
+for (const diff of [0,1,2]) for(const entry of ['king','ritual','judge']){
+ const g=D.throneTrial(entry,diff)
+ assert.deepEqual(g.up,Array.from({length:12},(_,i)=>i))
+ assert.deepEqual(g.relics,D.relics.map((_,i)=>i))
+ if(entry==='ritual')assert(D.ascend(g))
+ assert.equal(g.royal.hidden,entry!=='king')
+ const [p,b]=g.units
+ g.units=[p,b];p.x=b.x;p.y=b.y+(b.king?2:1)
+ b.hp=1;b.armor=[0,0];b.open=1;b.shield=0
+ const result=D.step(g,'u')
+ assert.equal(g.phase,'won')
+ assert.equal(result.earned,0)
+ assert.equal(g.coins,0)
+ assert(!g.royal.won&&!g.camp&&!D.next(g))
+}
+for(const secret of [false,true]){
+ const g=D.throneTrial('king',1)
+ const play=path=>{for(const d of path){assert.equal(D.step(g,d).earned,0);assert.equal(g.coins,0)}}
+ if(secret){
+  play('rxxxuuuulluudulurruudddldrurdrrdxdlulllllduul')
+  assert(D.ascend(g))
+  play('rdrddddlruurdldlururlurdllxddlurlruu')
+ }else play('rxxxuuuulluuulururrrr')
+ assert.equal(g.phase,'won')
+ assert(!g.royal.won&&!D.next(g))
+}
+console.log('Throne trial passed')

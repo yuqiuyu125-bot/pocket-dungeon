@@ -46,14 +46,10 @@ items.push(['碎岩钉','击碎相邻裂墙。'],['返风铃','依次向外推�
 relics.push(['回弹铆钉','每房首次将存活的普通怪踢撞墙，令它反弹一格。'],['碎石袋','每房首次踢破裂墙，对墙后敌人造成1点伤害。'],['短引线','每房首次踢桶落在地刺旁，立即引爆。'],['隔热披肩','每房首次连爆后获得1点护盾。'],['追猎印','首次被友伤的普通怪下次被踢多退一格。'],['哑铃','每房首次借刀击杀后令攻击者休整一拍。']);
 const terrain={f:['岩浆','踏入时玩家受 1 点伤害，普通小怪受 2 点伤害。'],i:['冰面','沿进入方向多滑一格，前方不是空地就停在冰面。'],m:['毒沼','进入造成 1 点伤害，怪物停下'],v:['裂隙','踏入即传到配对出口，出口被占就留在入口。']};
 Object.entries(terrain).forEach(([k,v])=>names[k]=v[0]);
-function sample(){
- const g=create(1,42);g.room=9;g.route[9]=[0,0];g.sample=true;
- g.bag=[7,8];return loadRoom(g,'p36 o46 g66 b63 j86 w54')
-}
 Object.assign(names,{j:'引火工',k:'钩索狱卒',r:'霜壳兽',n:'骸灯祭司',d:'负棺行者',e:'裂隙织者',g:'泄压炉阀',l:'骨灯',q:'镜柱',y:'残骸'});
 const specials='jkrnde';
 function practiceScene(kind='hammer'){
- if(kind==='sample')return sample();
+ if(!['hammer','priest','weaver','lord1','lord2','lord3','lord4'].includes(kind))return null
  if(kind==='priest'||kind==='weaver'){
    const g=create(0,42,0,[],1,false);g.room=5;g.route[5]=[0,0];g.sample=true;g.practiceKind=kind;g.bag=[];g.up=[];g.relics=[];
    return loadRoom(g,kind==='priest'?'p36 z35 w34 n53 a55 s65 y52':'p36 e63 s34 z54 v22 v64 w45');
@@ -62,17 +58,7 @@ function practiceScene(kind='hammer'){
    let id=Number(kind.at(-1)),g=create(1,42,0,[],1,false);g.room=[4,9,14,14,19][id];g.branch=id===3?'bone':'ice';g.practiceKind=kind;g.bag=[];loadRoom(g);g.sample=true;return g
  }
  const g=create(0,42,0,[],1,false);g.sample=true;g.practiceKind=kind;g.bag=[];g.up=[];g.relics=[];
- if(kind==='shieldRest'||kind==='shieldBrace'){
-   g.room=3;g.route[3]=[0,0];loadRoom(g,'p45 s42 h44 t55');
-   g.local=1;g.units.find(u=>u.k==='h').cool=kind==='shieldRest'?1:0;plan(g);return g
- }
- g.room=6;if(kind==='hammerBurst')g.relics=[8,12];
- if(kind==='hammerPhase'||kind==='hammerSummon'){
-   loadRoom(g,'p43 b44 o24 o64 c22 c66');
-   const b=foes(g)[0];b.hp=kind==='hammerPhase'?b.maxHP/2+2:b.maxHP-2;b.open=kind==='hammerPhase'?2:1;b.lock=null;b.hammerCycle=0;
-   if(kind==='hammerPhase')b.called=[3];plan(g);return g
- }
- return loadRoom(g)
+ g.room=6;return loadRoom(g)
 }
 function isBoss(g){return g.mode?(g.room+1)%5===0:g.room===6}
 function label(g){return g.mode?(isBoss(g)?bossName(g):zones[g.zone]):rooms[g.room]}
@@ -197,6 +183,22 @@ function royalWaves(g,fx,notes){
    wave=3;spots=[[6,8,'h'],[10,8,'h'],[7,12,'h'],[9,12,'h'],[2,2,'e'],[14,2,'e']]
  }
  if(spots?.length)r.gate={wave,due:g.local+2,cells:gateCells(g,spots)}
+}
+function throneTrial(entry,diff,weapon=0){
+ const g=create(2,100,weapon,Array.from({length:12},(_,i)=>i),diff)
+ g.sample=true;g.throneTrial=entry;g.room=199
+ g.bag=[4,0,5];g.relics=relics.map((_,i)=>i)
+ // Relic 11 applies at pickup, not on room entry.
+ g.max++;g.hp=g.max
+ loadRoom(g)
+ if(entry==='judge'||entry==='ritual'){
+  const b=g.units[1]
+  g.units=[g.units[0],b,royalMob(g,'e',{x:3,y:5},3),royalMob(g,'e',{x:13,y:5},3)]
+  g.royal.wave=3;b.open=1;b.armor=[0,0];b.hp=Math.floor(b.maxHP/5)
+  checkSacrifice(g)
+  if(entry==='judge')descend(g)
+ }
+ return g
 }
 function checkSacrifice(g){
  const r=g.royal
@@ -736,7 +738,7 @@ function start(seed=Date.now(),intro=true,armor=false){
  if(intro)g.route[0]=[0,0];g.route.push([0,0]);return loadRoom(g);
 }
 function loadRoom(g,custom){g.eclipse=false;delete g.royal;
- let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode===2&&g.room>=50?15:g.mode===2&&g.room>=10?13:g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;if(g.sample&&g.room===9)g.n=9;
+ let [idx,rot]=g.route[g.room]||[0,0];g.n=g.mode===2&&g.room>=50?15:g.mode===2&&g.room>=10?13:g.mode?(g.room<5?9:11):7;g.zone=g.mode?(g.mode===1?(g.room<5?0:g.room<10?1:g.room<15?2:g.room<18?3:4):Math.floor(g.room/5)%5):0;
  g.bossId=g.mode===1&&g.room===14&&g.branch==='bone'?3:g.zone;if(g.mode===2&&g.second){g.zone=g.bossId=(g.zone+2)%5}g.reworkV1=true;g.elementalV2=true;g.featureSerial=0;g.taken=0;g.freeze=false;g.camp=null;g.units=[];g.tiles=[];g.local=0;g.used={};g.shield=g.relics.includes(13)&&(!tactical(g)||isBoss(g))?1:0;g.phase='play';g.choices=[];g.earned=0;
  g.hammerV4=isBoss(g)&&g.bossId===0&&g.diff>0;g.encounterV2=!!g.mode&&!custom&&!isBoss(g)&&g.diff>0;delete g.encounterName;delete g.encounterTip;
  if(g.up.includes(1)&&g.room%5===0)g.shield++;
@@ -1171,7 +1173,7 @@ function step(g,d,visual=true,item=-1,itemDir){
    heal(1);g.used.nightHeal=true;notes.push('永夜汲取 · 生命 +1')
  }if(g.weapon===6&&!g.used.reap&&p.hp){heal(1);g.used.reap=true}if(!enemy){chain++;if(chain===2&&once(9)&&p.hp)heal(1)}else if(cause==='ally')notes.push('借刀击杀')}
  }
- function crack(t){if(t?.k==='c'){g.tiles.splice(g.tiles.indexOf(t),1);let pay=has(23)?4:2;g.coins+=pay;fx('break',t);notes.push('暗匣 +'+pay)}}
+ function crack(t){if(t?.k==='c'){g.tiles.splice(g.tiles.indexOf(t),1);let pay=has(23)?4:2;fx('break',t);if(!g.throneTrial){g.coins+=pay;notes.push('暗匣 +'+pay)}}}
  function bombs(){
  while(burn.length){let wave=burn.splice(0).sort((a,b)=>a.y-b.y||a.x-b.x);
  for(let o of wave){const powder=g.up.includes(5)&&!g.used.powder;g.used.powder=true;fx('blast',o);let within=u=>u.king?kingDistance(u,o)<=1:Math.max(Math.abs(o.x-u.x),Math.abs(o.y-u.y))<=1;
@@ -1332,7 +1334,7 @@ function spike(u,dir){
  }else if(d!=='x'){fx('walk',p,v);Object.assign(p,v);spike(p,d)}else fx('wait',p);
  for(let o of g.units)if(o.k==='o'&&o.hp&&o.fuse&&!--o.fuse)hurt(o,1,'blast');
  bombs();collectWaves(g,foes(g).find(u=>u.k==='b'));transitionHammer();if(g.blasts-blastStart>=3)g.triples=(g.triples||0)+1;g.combo=Math.max(g.combo,chain);
- if(chain>=2&&!g.used.combo){if(g.up.includes(6))g.shield++;g.coins++;g.used.combo=true}
+ if(chain>=2&&!g.used.combo){if(g.up.includes(6))g.shield++;if(!g.throneTrial)g.coins++;g.used.combo=true}
  // Each announced shield stance expires after this action, even on a miss or interrupt.
  for(let guard of foes(g))if(guard.act.brace)guard.shieldReady=g.local+3;
  enemy=true;if(g.freeze){for(let m of foes(g))cancel.add(m.id);g.freeze=false}
@@ -1561,6 +1563,7 @@ if(type==='hit'){
  if(g.reworkV1)g.tiles=g.tiles.filter(t=>t.expires==null||t.expires>g.local);
  if(g.royal){royalWaves(g,fx,notes);checkSacrifice(g)}
 if(p.hp<=0)g.phase='lost';
+ else if(g.throneTrial&&!foes(g).length){g.phase='won';delete g.royal.gate}
  else if(g.timer?g.local>=g.timer:!foes(g).length){
  if(g.timer){g.survived=foes(g).length;g.units=g.units.filter(v=>v===p||v.k==='o')}
  if(!g.taken&&!loss&&has(27))heal(1)
@@ -1581,7 +1584,7 @@ if(p.hp<=0)g.phase='lost';
  if(g.blasts-blastStart>=2&&once(18))g.shield++;g.taken+=loss;g.hp=p.hp;g.earned=g.coins-before;
  return {events,chain,notes,loss,hammerHit,bossHit,earned:g.earned}
 }
-return {ascend:descend,prepareSurvival,settleEvent,tier,stages,sample,practiceScene,bossName,normal,guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
+return {throneTrial,ascend:descend,prepareSurvival,settleEvent,tier,stages,practiceScene,bossName,normal,guardWait,blocks,tactical,care,modes,zones,lords,items,weapons,terrain,create,label,isBoss,pull,trade,applyItem,rooms,names,relics,D,dirs,templates,near,eq,add,inside,wall,at,tile,copy,foes,start,loadRoom,step,next,plan}
 })();
 if(typeof module!=='undefined')module.exports=Dungeon;
 

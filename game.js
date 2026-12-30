@@ -155,6 +155,36 @@ for(let k of [key,key+'-bak','ironboot-abyss-v04-m5','ironboot-abyss-v04-m5-bak'
  catch{}
 }
 let practice=null;
+let trialDifficulty=1
+function throneMenu(){
+ modal('throne','第 200 层 · 王座试玩',
+  '<div class="voidArt"><canvas width="128" height="128"></canvas></div>'+
+  '<p class="center">满锻造 · 全部 28 件遗物</p>'+
+  '<p class="center small">仅本局生效，不发奖励，不覆盖存档。</p>'+
+  '<div class="row">'+['轻松','标准','险境'].map((s,i)=>btn('throneDiff'+i,s,i===trialDifficulty?'primary':'secondary')).join('')+'</div>'+
+  btn('throne-king','蚀日君王 · 完整挑战')+
+  btn('throne-ritual','双使献祭 · 观看转场后开战','secondary')+
+  btn('throne-judge','虚界裁决者 · 直接挑战','secondary')+
+  btn('home','返回营地','secondary'))
+ const c=$('.voidArt canvas').getContext('2d');c.translate(64,64);drawVoidJudge(c,0,false,128)
+}
+function startThrone(entry){
+ if(!practice)practice={g,hot,best,meta,level}
+ practice.scenario='throne'
+ meta=E.copy(practice.meta);best=null;hot=false
+ g=E.throneTrial(entry,trialDifficulty,meta.weapon)
+ meta.up=g.up.slice();g.outfit=meta.skin
+ onTitle=false;$('#home').hidden=true
+ fx=null;riteStart=null;lastRoom=-1;until=0;clearHold();close();draw(time);sfx('open')
+}
+function finishThrone(){
+ const won=g.phase==='won'
+ modal('end',won?'击败'+E.bossName(g):'挑战结束',
+  '<p class="center">第 200 层 · '+['轻松','标准','险境'][g.diff]+' · '+g.turn+' 步</p>'+
+  '<p class="small center">试玩无奖励，正式冒险进度不变。</p>'+
+  btn('throne-'+g.throneTrial,'再战一次')+btn('throne','选择首领','secondary')+btn('home','返回营地','secondary'))
+}
+
 function save(){g.outfit=meta.skin;if(practice)return;meta.active=hot;
  if(typeof Vault!=="undefined"){storage=Vault.write(key,{v:2,g,meta,best});return}
  try{let old=localStorage.getItem(key);if(old&&JSON.parse(old)?.v===2)localStorage.setItem(key+'-bak',old)}catch{}
@@ -181,6 +211,7 @@ function home(){
  entry('mode0','M12 2L21 6V13L12 22 3 13V6ZM12 5V17M7 10H17','经典试炼','7 间地牢　·　短局试炼',false)+
  entry('mode1','M5 22V3M5 4L18 2 16 7 20 12 5 14M2 22H9','深渊远征','20 层　·　五大区域与首领',false)+
  entry('mode2','M12 12C9 6 2 5 2 12S9 18 12 12 22 5 22 12 15 18 12 12Z','无尽深渊','28 件遗物 · 最高 '+meta.endless+' 层',!runs)+
+ entry('throne','M3 6L8 11 12 3 16 11 21 6 19 17H5ZM5 21H19','第 200 层 · 王座试玩','满锻造 · 全遗物 · 无奖励')+
  '<div class="campnav">'+[['skin','M8 3L2 6 4 12 7 10V21H17V10L20 12 22 6 16 3Q12 10 8 3Z','服饰'],['trialMenu','M12 2L21 6V13L12 22 3 13V6Z','样板战'],['armory','M3 21L9 15M5 11L13 19M9 15L7 11 17 1 23 1 23 7 13 17Z','武器库'],['forge','M3 21L15 9M10 4L14 1 23 10 19 14Z','锻造'],['quest','M5 2H19V9L12 16 5 9ZM12 16V21M7 22H17M5 5H1V10L7 12M19 5H23V10L17 12','成就'],['help','M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20','手册']].map(([k,p,s])=>'<button data-do="'+k+'">'+icon(p)+s+'</button>').join('')+'</div><div class="tail"><strong>◆ '+cash()+' 旧币</strong><span>'+(storage?(restored?'已恢复备份':migrated?'已复制旧存档':'本机存档'):'本次进度无法保存')+'　蚀日王座</span></div></section>';
 }
 const difficultyText=['多 2 点生命，保留原版关卡和补给节奏。','弩手抢位，铁卫架盾。补给治疗 1 点。','少 1 点生命，铁卫从首层架盾，过层不回血。'];
@@ -253,22 +284,32 @@ function camp(){
  goods('i',4,'原地治疗','恢复 '+E.care(g)+' 点生命','tradeH',g.hp+' / '+g.max)+
  '<div id="notice" class="small"></div>'+btn('tradeP','跳过，继续前进'))
 }
+const drills=[
+ ['首领战',[
+  ['hammer','铸刑官','躲开重锤，抓住破甲时机'],
+  ['lord1','焚炉暴君','控制炉温，避开余焰'],
+  ['lord2','霜铠守望者','利用冰柱躲避折返冰枪'],
+  ['lord3','枯骨王','打断轮转的骨灯'],
+  ['lord4','深渊之眼','应对三个阶段的招式']
+ ]],
+ ['小怪战术',[
+  ['priest','骸灯祭司','打断复生，阻止残骸重返战场'],
+  ['weaver','裂隙织者','预判牵引和换位，避开裂隙'],
+ ]]
+]
+let drillPage=0
 function trialMenu(){
- modal('trialMenu','破绽 · 战术远征','<p class="center small">独立演练，不消耗道具库存、不计入正式进度。</p>'+
- btn('trial:hammer','铸刑官 · 完整战<small>12 血 · 三次增援 · 躲锤破甲</small>','choice')+
- btn('trial:hammerBurst','铸刑官 · 双增伤<small>破甲锥＋淬火</small>','choice')+
- btn('trial:hammerPhase','铸刑官 · 转阶段<small>向下踢一脚开始十字锤</small>','choice')+
- btn('trial:hammerSummon','铸刑官 · 召唤预演<small>向下踢后，观察紫色召唤格</small>','choice')+
- btn('trial:lord1','焚炉暴君<small>16 血 · 炉温与余焰</small>','choice')+
- btn('trial:lord2','霜铠守望者<small>16 血 · 冰枪折返＋冰柱</small>','choice')+
- btn('trial:lord3','枯骨王<small>16 血 · 轮转骨灯</small>','choice')+
- btn('trial:lord4','深渊之眼<small>22 血 · 多招式 · 三阶段</small>','choice')+
- btn('trial:priest','骸灯祭司<small>残骸复生 · 三次上限</small>','choice')+btn('trial:weaver','裂隙织者<small>牵引 · 换位 · 临时裂隙</small>','choice')+
- btn('trial:shieldRest','借盾挡箭 · 休整<small>向上踢盾卫，观察箭线</small>','choice')+
- btn('trial:shieldBrace','借盾挡箭 · 架盾<small>同一脚会发生什么？</small>','choice')+
- btn('back','返回','secondary'))
+ modal('trialMenu','样板战',
+  '<p class="center small">独立练习，不发奖励，不影响冒险存档。</p>'+
+  '<div class="row drillTabs">'+drills.map(([name],i)=>btn('drill'+i,name,i===drillPage?'primary':'secondary')).join('')+'</div>'+
+  drills[drillPage][1].map(([key,name,tip])=>btn('trial:'+key,name+'<small>'+tip+'</small>','choice')).join('')+
+  btn('home','返回营地','secondary'))
 }
+
 function menuAction(id){
+ if(id==='throne')return throneMenu()
+ if(id.startsWith('throneDiff')){trialDifficulty=+id.slice(-1);return throneMenu()}
+ if(id.startsWith('throne-'))return startThrone(id.slice(7))
  if(id==='voidGear'){meta.weapon=10;meta.skin=6;lastRoom=-1;save();close();toast('已换装');return}
  if(id==='guide')return depthGuide()
  if(id==='indexRelic')return modal('codex','遗物图鉴 · 28 件',E.relics.map(([n,t],i)=>goods('r',i,n,t,'',i>=21?'无尽专属':'')).join('')+btn('guide','返回'))
@@ -280,10 +321,11 @@ function menuAction(id){
  }
 
 
+ if(/^drill[01]$/.test(id)){drillPage=+id.at(-1);return trialMenu()}
  if(id==='trialMenu'){trialMenu();return}
- if(id==='sample'||id.startsWith('trial:')){
+ if(id.startsWith('trial:')&&drills.some(([,list])=>list.some(([key])=>key===id.slice(6)))){
   if(!practice)practice={g,hot,best,meta,level};
-  practice.scenario=id==='sample'?'sample':id.slice(6);
+  practice.scenario=id.slice(6);
   meta=E.copy(practice.meta);best=null;g=E.practiceScene(practice.scenario);onTitle=false;$('#home').hidden=true;hot=false;until=0;lastRoom=-1;fx=null;close();hud();sfx('open');return
  }
  if(id.startsWith('mode'))config(+id.slice(-1));
@@ -334,6 +376,7 @@ function initSound(){mixer();Mix.init()}
 function sfx(k){Mix.fx(k)}
 function enemyVoice(kind){Mix.voice(kind,g.bossId??g.zone)}
 function saveAudioPrefs(){
+ if(g.throneTrial)return;
  if(!practice){save();return}
  for(const k of ['mute','music','vol','ambient','muteMusic','muteFx','muteAmbient'])practice.meta[k]=meta[k];
  practice.meta.active=practice.hot;
@@ -365,7 +408,7 @@ function hint(){
  else if(g.eclipse&&g.phase==='clear')t='蚀日君王已击败 · 额外奖励 200 旧币';
  else if(g.event)t='安全区域 · 点击下方按钮选择奖励';else if(g.relay&&g.phase==='clear')t='第一战完成 · 生命延续至下一战';else if(g.phase==='clear')t='房间清空　旧币 +'+g.earned+(g.camp?'　'+g.camp.kind:'');
  else if(g.phase==='lost')t='倒在了'+E.label(g);
- else if(g.phase==='won')t='封炉已破，长夜将尽';
+ else if(g.phase==='won')t=practice?'挑战完成 · 无奖励':'封炉已破，长夜将尽';
  else if(performance.now()<until&&(showTerrainHint||message==='前方有阻挡'))t=message;
  else if(b?.judge)t=(b.act.skill||'裁决')+(b.act.count?' '+b.act.count+' 步':'')+(g.royal.gate?' · 增援 '+(g.royal.gate.due-g.local)+' 步':b.act.front?' · 绕至侧面':b.act.style?' · 转'+(b.act.style==='bow'?'远程':'近战'):'')
  else if(b?.king&&g.royal.gate)t='第 '+g.royal.gate.wave+' 波 · '+(g.royal.gate.due-g.local)+' 步后增援 · '+(b.act.skill||'休整')
@@ -394,9 +437,7 @@ function hint(){
      g.signals.length?'第 '+(g.batch+1)+' 波还有 '+(next-g.local)+' 步 · 靠近紫格阻援':
      g.waveMsg|| (next?'第 '+(g.batch+1)+' 波增援 · '+(next-g.local)+' 步后到达':'增援结束 · 守到倒计时归零')
  }
- else if(g.practiceKind?.startsWith('shield')&&g.turn===0){
-   t=g.practiceKind==='shieldRest'?'铁卫休整 · 长按上预览挡箭':'铁卫架盾 · 正面踢击会被挡';
- }
+
  else if(performance.now()<until)t=message;
  else if(E.foes(g).some(e=>e.act.skill==='空间牵引'))t='空间牵引 · 离开标记格或踢断织者';
  else if(E.foes(g).some(e=>e.act.skill==='空间换位'))t='空间换位 · 标记落点，阻断调动';
@@ -408,7 +449,7 @@ function hint(){
  else if(E.foes(g).some(e=>E.blocks(g,e)))t='金盾会挡踢 · 侧移后有 3 回合反击';
  else if(E.foes(g).some(e=>E.guardWait(g,e)&&E.near(e,g.units[0])===1))t='铁卫已放下盾牌 · 贴身可以踢击';
  else if(E.foes(g).some(e=>E.guardWait(g,e)===3))t='铁卫已放下盾牌 · 3 回合内不会格挡';
- else if(b)t=b.open?'弱点暴露 · 还可行动 '+b.open+' 次':practice&&!g.local?'向右踢桶撞阀 · 也可以诱敌撞墙':(b.act.skill||'即将攻击')+' · '+bossTips[g.bossId??g.zone];
+ else if(b)t=b.open?'弱点暴露 · 还可行动 '+b.open+' 次':(b.act.skill||'即将攻击')+' · '+bossTips[g.bossId??g.zone];
  else if(E.foes(g).some(e=>e.act.skill)){let m=E.foes(g).find(e=>e.act.skill);t=E.names[m.k]+' · '+m.act.skill+'　长按预览后果'}
  else if(E.foes(g).some(e=>e.act.type==='hit'))t='红色斜纹即将受击，也能伤到敌人';
  else if(g.mode)t=['地刺点燃相邻桶 · 长按预览','岩浆也会灼伤敌人','冰面前方有空地才会滑行','绿色毒沼会造成伤害','裂隙出口空闲时才会传送'][g.zone];else t=['点相邻格行动，长按可预览','借斧兵的刀，砍向它的同伴','让怪物挡在你和弩手之间','铁棺卫只能被踢退一格','远离爆炸，火药桶能连环引爆','穿过前哨，前方就是封炉祭坛'][g.room];
@@ -428,12 +469,18 @@ function bossHud(){
  const track=$('#bossTrack');track.setAttribute('aria-valuemin',0);track.setAttribute('aria-valuemax',b.maxHP||b.hp);track.setAttribute('aria-valuenow',b.hp);
 }
 function cost(id){return id===5?'自动':[0,6,7,8,9].includes(id)?'用 1 步':'免费'}
+const shortItems=['赤焰弹','渡影','停时','铁皮','治疗','不灭石','幻影镜','碎岩钉','返风铃','诱饵','熄火砂']
 function quickHud(){
- const el=$('#quick');el.innerHTML='<button class="chip quick-pack" data-quick="pack" aria-label="行囊 '+g.bag.length+'/'+g.cap+'">'+sprite('w',g.weapon)+'<span>行囊 '+g.bag.length+'/'+g.cap+'</span></button>'+g.bag.slice(0,2).map((id,i)=>'<button class="chip" data-quick="item'+i+'" aria-label="'+E.items[id][0]+' · '+cost(id)+'">'+sprite('i',id)+'<span>'+cost(id)+'</span></button>').join('')+'<button class="chip quick-relic" data-quick="relic">遗物 '+g.relics.length+'</button>';
+ const el=$('#quick')
+ const bag='<button class="chip quick-pack" data-quick="pack" aria-label="行囊 '+g.bag.length+'/'+g.cap+'">'+sprite('w',g.weapon)+'<span>行囊 '+g.bag.length+'/'+g.cap+'</span></button>'
+ const relic='<button class="chip quick-relic" data-quick="relic">遗物 '+g.relics.length+'</button>'
+ const items=g.bag.map((id,i)=>'<button class="chip quick-slot" data-quick="item'+i+'" aria-label="'+E.items[id][0]+' · '+cost(id)+'">'+sprite('i',id)+'<b>'+shortItems[id]+'</b><span class="'+(id===5?'auto':cost(id)==='免费'?'free':'step')+'">'+cost(id)+'</span></button>').join('')
+ el.dataset.count=g.bag.length
+ el.innerHTML=bag+items+relic+(g.bag.length?'':'<span class="emptyBag">暂无道具</span>')
 }
 function quickAction(id){
  if(fx||screen||held||!id)return;if(id==='pack')return pack();if(id==='relic')return modal('relics','本局遗物',g.relics.map(k=>goods('r',k,...E.relics[k],'',g.used[k]?'已用':'可用')).join('')+(g.relics.length?'':'<p class="center small">还没有获得遗物。</p>')+btn('back','回到战场'));
- if(id.startsWith('item')){const i=+id.slice(4),k=g.bag[i];if(k===undefined)return;modal('quickItem',E.items[k][0],goods('i',k,E.items[k][0],E.items[k][1],'',cost(k))+(k===5?'<p>自动触发，无需手动使用。</p>':btn('use'+i,'确认使用'))+btn('back','取消','secondary'))}
+ if(id.startsWith('item')){const i=+id.slice(4),k=g.bag[i];if(k===undefined)return;modal('quickItem',E.items[k][0],goods('i',k,E.items[k][0],E.items[k][1],'',cost(k))+(k===5?'<p>自动触发，无需手动使用。</p>':btn('use'+i,(k>=7?'选择目标':'确认使用')+' · '+cost(k)))+'<p id="notice" role="status" class="center small"></p>'+btn('back',k===5?'返回':'取消','secondary'))}
 }
 $('#quick').onclick=e=>quickAction(e.target.closest('button')?.dataset.quick);
 function hud(){
@@ -445,8 +492,8 @@ function hud(){
  $('#floor').textContent=['轻松','标准','险境'][g.diff]+' · '+String(g.room+1).padStart(2,'0')+' / '+['07','20','∞'][g.mode];
  $('#loadout').innerHTML='<button class="chip" title="'+E.weapons[g.weapon][0]+' · 打开行囊">'+sprite('w',g.weapon)+'</button>'+g.bag.map(k=>'<button title="'+E.items[k][0]+'" class="chip">'+sprite('i',k)+'</button>').join('');
  $('#pack').innerHTML=sprite('w',g.weapon);
- $('#title').textContent=g.practiceKind?.startsWith('shield')?'借盾挡箭':g.practiceKind==='priest'?'骸灯祭司 · 演练':g.practiceKind==='weaver'?'裂隙织者 · 演练':E.label(g);if(g.mode===2){
- $('#floor').textContent=g.timer&&g.phase==='play'?'第 '+(g.room+1)+' 层 · '+g.local+'/'+g.timer:g.stage+' · '+(g.room+1)+' / ∞'
+ $('#title').textContent=g.practiceKind==='priest'?'骸灯祭司 · 演练':g.practiceKind==='weaver'?'裂隙织者 · 演练':E.label(g);if(g.mode===2){
+ $('#floor').textContent=g.throneTrial?'试玩 · 第 200 层':g.timer&&g.phase==='play'?'第 '+(g.room+1)+' 层 · '+g.local+'/'+g.timer:g.stage+' · '+(g.room+1)+' / ∞'
  $('#title').textContent=g.timer&&g.phase==='clear'?'生存成功':g.timer&&g.phase==='play'?'生存 · 还剩 '+(g.timer-g.local)+' 步':g.relay?'双王 · 首战':g.second?'双王 · 终战':g.kind||E.label(g)
  }
  $('#money').textContent=g.coins;$('#turn').textContent=g.turn+' 步';
@@ -661,7 +708,7 @@ function draw(t){
  ctx.restore();
  if(!seq&&g.phase==='ritual')ritualScene(t);
  if(seq&&el>=seq.end){fx=null;if(!seq.replay)Mix.resolve(seq.old,seq.result,g);hud();if(seq.replay){finish();return}if(g.timer&&g.phase==='clear'&&!meta.quiet)toast('生存成功');else if(seq.result.chain>=2)toast(seq.result.chain===2?'双　杀':seq.result.chain+' 连 杀');
- if(g.royal?.won)showVoidReward();else if(['won','lost'].includes(g.phase)){finish()}}
+ if(!practice&&g.royal?.won)showVoidReward();else if(['won','lost'].includes(g.phase)){finish()}}
 }
 function loop(t){
  let dt=t-last;last=t;if(!screen&&!document.hidden){if(g.phase==='play'&&dt<500)g.elapsed+=dt;time+=dt;draw(time);hint()}
@@ -681,7 +728,7 @@ function move(d){
  commit(old,res)
 }
 function commit(old,res){
- if(g.royal?.won)unlockVoid();
+ if(!practice&&g.royal?.won)unlockVoid();
  if(practice){if(res.notes.length)notify(res.notes.join(' · '));animate(old,res);return}
  let before=meta.total;meta.total+=res.earned;g.income=(g.income||old.coins)+res.earned;meta.barrels+=g.blasts-old.blasts;
  meta.hooked+=(g.hooked||0)-(old.hooked||0);meta.triples+=(g.triples||0)-(old.triples||0);
@@ -740,10 +787,11 @@ function resume(){if(screen==='fork'&&pending){const p=pending;pending=null;if(g
 function pick(){modal('pick','选一件遗物','<p class="center small">此局生效 · 进入'+(g.mode?'第 '+(g.room+2)+' 层':E.rooms[g.room+1])+'</p>'+g.choices.map((k,i)=>btn('pick'+k,sprite('r',k)+'　'+E.relics[k][0]+'<small>'+E.relics[k][1]+'</small>','choice')).join('')+(g.choices.length<3?btn('skipGift','换取 2 枚局内旧币','secondary'):'')+btn('back','再看看棋盘','secondary').replace('class="','style="margin-top:16px" class="'))}
 function clock(ms){return Math.floor(ms/60000)+'分'+String(Math.floor(ms/1000)%60).padStart(2,'0')+'秒'}
 function finish(){
+ if(g.throneTrial)return finishThrone()
 
 
 
- if(practice){modal('end',g.phase==='won'?'演练成功':'演练结束','<p class="center">本次 '+g.turn+' 步 · 剩 '+g.hp+' 心 · 不影响正式进度</p>'+btn(practice.scenario==='sample'?'sample':'trial:'+practice.scenario,'再次练习')+btn('trialMenu','选择样板战','secondary')+btn('home','返回营地','secondary'));return}
+ if(practice){modal('end',g.phase==='won'?'演练成功':'演练结束','<p class="center">本次 '+g.turn+' 步 · 剩 '+g.hp+' 心 · 不影响正式进度</p>'+btn('trial:'+practice.scenario,'再次练习')+btn('trialMenu','选择样板战','secondary')+btn('home','返回营地','secondary'));return}
  let won=g.phase==='won',n=price.findIndex(v=>v>meta.total);
  modal('end',won?'凯旋 · '+E.modes[g.mode]:'止步 · 第 '+(g.room+1)+' 层',
  '<div class="center">'+(won?'封炉熄灭，石门外传来风声。':'致命伤 · '+(g.reason==='b'?bossTitle():causes[g.reason]||E.names[g.reason]||'地牢机关'))+'</div><div class="tally">'+g.kills+' 击杀　'+g.combo+' 连杀　+'+(g.income??g.coins)+' 旧币</div><p class="center small">本局花费 '+((g.income??g.coins)-g.coins)+' · 余额 '+g.coins+'</p><p class="center">'+g.turn+' 步　·　'+clock(g.elapsed)+'</p><p class="center small">累计 '+meta.total+' 枚旧币　'+(n<0?(meta.lords.length===5?'已解锁断冠骑士':'断冠骑士 · 首领 '+meta.lords.length+'/5'):'距「'+skins[n]+'」还差 '+(price[n]-meta.total)+' 枚')+'</p>'+
@@ -765,23 +813,23 @@ function pause(){
  if(g.phase==='ritual')return;
 
 
- modal('pause','暂停 · '+E.label(g)+(g.mod==='barrel'?' · 火药库':g.mod==='narrow'?' · 窄巷':g.mod==='hunt'?' · 狩猎':''),'<div class="center small">'+(practice?'练习局不计入存档':storage?'本机进度已保存':'存储不可用，请勿刷新')+'　·　'+clock(g.elapsed)+'</div>'+
+ modal('pause','暂停 · '+E.label(g)+(g.mod==='barrel'?' · 火药库':g.mod==='narrow'?' · 窄巷':g.mod==='hunt'?' · 狩猎':''),'<div class="center small">'+(g.throneTrial?'试玩 · 满锻造 · 全遗物 · 无奖励':practice?'练习局不计入存档':storage?'本机进度已保存':'存储不可用，请勿刷新')+'　·　'+clock(g.elapsed)+'</div>'+
  '<div class="audio-panel"><h3>声音</h3><p class="small">音乐 · '+Mix.status()+'　'+(meta.mute?'总静音已开启':'三路独立控制')+'</p>'+audioRow('vol','muteFx','音效')+audioRow('music','muteMusic','音乐')+audioRow('ambient','muteAmbient','环境')+'</div>'+'<div class="row"><label><input type="checkbox" id="noShake" '+(meta.noShake?'checked':'')+'> 关闭震屏</label></div><div class="row"><label><input id="quiet" type="checkbox" '+(meta.quiet?'checked':'')+'> 减少动态效果</label><label><input id="left" type="checkbox" '+(meta.left?'checked':'')+'> 左手模式</label></div>'+
- '<div class="row">'+btn('skin','外观与记录','secondary')+btn('help','玩法图鉴','secondary')+'</div><div class="row">'+btn('confirm','重新开局','secondary')+btn('teach','重玩教学','secondary')+'</div>'+btn('back','继续游戏')+btn('home',practice?'退出练习':'保存并返回营地'))
+ '<div class="row">'+(practice?'':btn('skin','外观与记录','secondary'))+btn('help','玩法图鉴','secondary')+'</div><div class="row">'+(g.throneTrial?btn('throne-'+g.throneTrial,'重新挑战','secondary')+btn('throne','选择首领','secondary'):practice?btn('trial:'+practice.scenario,'再次练习','secondary')+btn('trialMenu','切换练习','secondary'):btn('confirm','重新开局','secondary')+btn('teach','重玩教学','secondary'))+'</div>'+btn('back','继续游戏')+btn('home',g.throneTrial?'退出试玩':practice?'退出练习':'保存并返回营地'))
 }
 const guides={
  z:'贴身抓击。踢向墙角或地刺。',a:'正面横扫，侧移诱发友伤。',s:'直线射击，让怪物替你挡箭。',h:'金弧挡正面踢击，盾击后三回合可反击。',
  j:'点燃火药桶，及时踢开或用熄火砂。',k:'直线拉动目标，诱导敌人踏刺。',r:'沿预告冲撞，侧移引它撞墙。',n:'普通敌人在祭司存活时留下残骸。蓄力两步复活原种类、半血；每名祭司最多三次。占住残骸或踢断仪式。',d:'放置腐木，踢碎障碍打开通路。',e:'空间牵引标记玩家位置与落点；空间换位转移同伴；临时裂隙持续五步。施法后冷却两步，侧移或踢击可打断。'
 };
 const bookCards=()=>'<h3>五位首领</h3>'+E.lords.map((n,i)=>goods('boss',i,n,bossTips[i]+['。标准／险境下躲锤才破甲，半血时十字锤预警两步。','。熔浆喷发、环形火浪、焰墙横扫；场地余焰每步伤害玩家。正常炉温3满，半血2满，躲过炉压爆发或踢桶入阀破甲。','。冲锋路径留下4步滑冰面，预警后生成6步冰柱。半血折返，诱撞柱碎甲。','。亮灯轮转仍保留上次踢击进度，连续躲过两轮可反击。','。四种招式随战况和种子换序；半血追加追击射线，残血每轮双重攻击。连续完整躲过两轮，或踢亮镜两次立即破甲。'][i])).join('')+'<h3>十种敌人</h3>'+Object.keys(guides).map(k=>goods('mob',k,E.names[k],guides[k])).join('');
-function help(){modal('book','地牢手册',(onTitle?btn('trialMenu','v0.4 样板战')+btn('sample','体验焚炉暴君 · 不覆盖存档','secondary'):'')+bookCards()+'<h3>标准与险境</h3><p>铁棺卫面前的金弧表示它会格挡正面踢击。盾击后，脚下的青色短条表示还有几回合不能格挡。第一回合它会休整，后两回合能移动和普通攻击。斧兵也能打到正前方第二格，后期一击扣两颗心。</p><p>远征和无尽的首领有护卫，击破首领即可过关。弱点暴露时每脚基础伤害两点。补给点原地治疗一点，治疗药剂仍能恢复两点。轻松模式沿用旧版节奏。</p><h3>深渊远征</h3><p>远征共 20 层，无尽模式没有终点。每 5 层一场首领战。打开右侧行囊或顶部武器图标使用道具。道具的回合消耗可在行囊查看。第 14 层结束后可选冰墓或骨殿。沿途的商店只花局内旧币。成就解锁开局武器，营地锻造永久提升能力。</p><h3>行动</h3><p>点相邻格或按方向键走一步。遇到敌人就踹飞两格，自己留在原地。按空格或沙漏等待。长按方向或相邻格预览，松手取消。电脑也可按住 Shift 加方向键。</p><h3>活下来</h3><p>斜纹实框是本步攻击或引信爆炸；虚框是蓄力，蓝色虚线是第二束或弩箭目前被挡后的潜在线路；点框是召唤、点火、复生、筑障、空间转移或裂隙。格角数字表示当前重叠的预警来源数，不等于伤害。弩箭当前遮挡物可能被踢走，长按确认实际结算。踢走怪物可打断它。普通小怪互相误伤，首领直接攻击不伤小怪；火药桶爆炸与原有地形伤害仍然有效。每回合最多损失两颗心。</p><h3>地形</h3>'+[E.terrain.f,embersInfo,E.terrain.i,iceTrailInfo,E.terrain.v,temporaryRiftInfo].map(([name,info])=>'<p><strong>'+name+'</strong>　'+info+'</p>').join('')+'<h3>制造连锁</h3><p>撞墙和撞怪都能追加伤害。地刺能点燃相邻的桶，桶碰到障碍会爆炸，波及周围八格。金色裂墙藏着两枚旧币。</p><h3>敌人</h3><p>腐尸贴身抓击。斧兵横扫三格。弩箭会被前方物体拦截。铁棺卫只能被踢退一格。标准与险境中，铸刑官落空才露出炉心，蓄力时可用桶爆炸打断。首领血量跨过 75%、50%、25% 会排队召唤援军，紫格提前预告，援军登场后休整一步。轻松档只在半血召唤一次。</p><p class="small">第 2、4、6 室后选择遗物。清空六室，击倒铸刑官。旧币自动解锁外观。点击远处的怪物或机关查看详情。</p>'+btn('back','知道了'))}
+function help(){modal('book','地牢手册',(onTitle?btn('trialMenu','进入样板战'):'')+bookCards()+'<h3>标准与险境</h3><p>铁棺卫面前的金弧表示它会格挡正面踢击。盾击后，脚下的青色短条表示还有几回合不能格挡。第一回合它会休整，后两回合能移动和普通攻击。斧兵也能打到正前方第二格，后期一击扣两颗心。</p><p>远征和无尽的首领有护卫，击破首领即可过关。弱点暴露时每脚基础伤害两点。补给点原地治疗一点，治疗药剂仍能恢复两点。轻松模式沿用旧版节奏。</p><h3>深渊远征</h3><p>远征共 20 层，无尽模式没有终点。每 5 层一场首领战。打开右侧行囊或顶部武器图标使用道具。道具的回合消耗可在行囊查看。第 14 层结束后可选冰墓或骨殿。沿途的商店只花局内旧币。成就解锁开局武器，营地锻造永久提升能力。</p><h3>行动</h3><p>点相邻格或按方向键走一步。遇到敌人就踹飞两格，自己留在原地。按空格或沙漏等待。长按方向或相邻格预览，松手取消。电脑也可按住 Shift 加方向键。</p><h3>活下来</h3><p>斜纹实框是本步攻击或引信爆炸；虚框是蓄力，蓝色虚线是第二束或弩箭目前被挡后的潜在线路；点框是召唤、点火、复生、筑障、空间转移或裂隙。格角数字表示当前重叠的预警来源数，不等于伤害。弩箭当前遮挡物可能被踢走，长按确认实际结算。踢走怪物可打断它。普通小怪互相误伤，首领直接攻击不伤小怪；火药桶爆炸与原有地形伤害仍然有效。每回合最多损失两颗心。</p><h3>地形</h3>'+[E.terrain.f,embersInfo,E.terrain.i,iceTrailInfo,E.terrain.v,temporaryRiftInfo].map(([name,info])=>'<p><strong>'+name+'</strong>　'+info+'</p>').join('')+'<h3>制造连锁</h3><p>撞墙和撞怪都能追加伤害。地刺能点燃相邻的桶，桶碰到障碍会爆炸，波及周围八格。金色裂墙藏着两枚旧币。</p><h3>敌人</h3><p>腐尸贴身抓击。斧兵横扫三格。弩箭会被前方物体拦截。铁棺卫只能被踢退一格。标准与险境中，铸刑官落空才露出炉心，蓄力时可用桶爆炸打断。首领血量跨过 75%、50%、25% 会排队召唤援军，紫格提前预告，援军登场后休整一步。轻松档只在半血召唤一次。</p><p class="small">第 2、4、6 室后选择遗物。清空六室，击倒铸刑官。旧币自动解锁外观。点击远处的怪物或机关查看详情。</p>'+btn('back','知道了'))}
 $('.dialog').onclick=e=>{
  let id=e.target.closest('button')?.dataset.do;if(!id)return;sfx('tap');
  menuAction(id);if(id==='back')resume();if(id==='help')help();if(id==='skin')wardrobe();
  if(id.startsWith('wear')){lastRoom=-1;meta.skin=+id.slice(4);save();wardrobe()}
  if(id.startsWith('pick'))advance(+id.slice(4));if(id==='skipGift')advance('pass');
  if(id==='replay'&&best){close();animate(best.old,best.result,true)}
- if(practice&&(id==='confirm'||id==='teach')){menuAction(practice.scenario==='sample'?'sample':'trial:'+practice.scenario);return}
+
  if(id==='confirm'||id==='teach')modal('confirm','结束当前冒险？','<p>已经获得的旧币和外观会保留。当前房间进度将被覆盖。</p><div class="row">'+btn('back','取消','secondary')+btn(id==='teach'?'tutorial':'restart','确认开始')+'</div>');
  if(id==='tutorial'||id==='restart'){level=g.diff;reset(id==='tutorial',id==='tutorial'?0:g.mode)}
 };
@@ -798,7 +846,7 @@ function inspect(d){
  if(r.hammerHit)extra=' · 锤击命中';else if(r.bossHit)extra=' · 首领命中';
  if(r.notes.some(t=>t.includes('火药打断')))extra=' · 可打断';
  if(r.events.some(e=>e.type==='summon'))extra=' · 召唤 '+r.events.filter(e=>e.type==='summon').length+' 怪';
- if(g.practiceKind?.startsWith('shield')&&r.events.some(e=>e.type==='attack'&&e.kind==='s')&&r.events.some(e=>e.type==='hurt'&&e.id===g.units.find(u=>u.k==='h')?.id)&&!r.loss)extra=' · 铁卫挡箭';
+
  const q=p,threat=Threats.collect(E,g).map.get(Threats.key(q));
  if(threat?.sources>1)extra+=' · 原预警 '+threat.sources+' 源';
  preview={landing:{x:p.x,y:p.y},loss:r.loss,events:r.events.filter(e=>e.type!=='walk'||!e.id),text:'预览 · '+(r.notes.some(t=>t.includes('挡下'))?'此踢会被挡　':'')+(n?'击杀 '+n+'　':'')+(r.loss?'失去 '+r.loss+' 心':'本回合安全')+extra+' · 松开取消'};hint()
