@@ -1,10 +1,9 @@
-
 'use strict';
 // Transparent 24 × 24 inventory sprites with a hand-built palette.
 const sprite=(()=>{
 const cache=new Map();
 return (type,index)=>{
- let key=type+index;if(cache.has(key))return cache.get(key);
+ let key=type+index;if(hdData[key])return '<img alt="" class="spr" src="'+hdData[key]+'">';if(cache.has(key))return cache.get(key);
  let c=document.createElement('canvas');c.height=c.width=24;
  if(type==='mob'||type==='boss'){
  c.width=c.height=32;const pen=c.getContext('2d');pen.translate(16,16);
@@ -81,4 +80,3 @@ return (type,index)=>{
  let out='<img alt="" class="spr" src="'+c.toDataURL()+'">';cache.set(key,out);return out
 }
 })();
-

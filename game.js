@@ -1,4 +1,3 @@
-
 'use strict';
 (()=>{
 const $=q=>document.querySelector(q),E=Dungeon,cv=$('#board'),ctx=cv.getContext('2d'),A=makeArt(ctx),{pt,line,disk,glow}=A;
@@ -208,6 +207,7 @@ function home(){
  $('#home').innerHTML=Array.from({length:20},(_,i)=>'<i style="left:'+(i*23%55)+'%;animation-delay:-'+(i*.59)+'s"></i>').join('')+
  '<section class="start"><h1>口袋地牢</h1><div class="edition">'+(meta.voidWin?'<span class="voidTitle">窥见深渊之人</span>':meta.endless>=200?'深渊执掌者':'蚀日王座')+'</div>'+
  (runs?entry('continue','M6 4L20 12 6 20Z','继续冒险',E.modes[g.mode]+' · '+['轻松','标准','险境'][g.diff]+' · 第 '+(g.room+1)+' 层',true):'')+
+ entry('hdLab','M12 2L21 7V17L12 22L3 17V7ZM3 7L12 12L21 7M12 12V22','高清试装','武器与服饰 · 自选试战')+
  entry('mode0','M12 2L21 6V13L12 22 3 13V6ZM12 5V17M7 10H17','经典试炼','7 间地牢　·　短局试炼',false)+
  entry('mode1','M5 22V3M5 4L18 2 16 7 20 12 5 14M2 22H9','深渊远征','20 层　·　五大区域与首领',false)+
  entry('mode2','M12 12C9 6 2 5 2 12S9 18 12 12 22 5 22 12 15 18 12 12Z','无尽深渊','28 件遗物 · 最高 '+meta.endless+' 层',!runs)+
@@ -306,7 +306,57 @@ function trialMenu(){
   btn('home','返回营地','secondary'))
 }
 
+let hdTab=0,hdWeapon=0,hdSkin=0,hdLoot=[0,4,2],hdScene='priest'
+function hdCatalog(){
+ const labels=['武器','服饰','道具','遗物','小怪','首领']
+ const types=['w','skin','i','r','mob','boss'],type=types[hdTab],mob=[...'zashjkrnde']
+ const entries=[E.weapons.map(v=>v[0]),skins.concat('断冠骑士','永夜领主','虚界裁决者'),E.items.map(v=>v[0]),E.relics.map(v=>v[0]),mob.map(v=>E.names[v]),E.lords][hdTab]
+ const scenes=['hammer','lord1','lord2','lord3','lord4']
+ const curr=hdTab===0?[hdWeapon]:hdTab===1?[hdSkin]:hdTab===2?hdLoot:hdTab===5?[scenes.indexOf(hdScene)]:[]
+ const img=i=>{
+ if(type==='skin'){
+ let c=document.createElement('canvas');c.width=c.height=64
+ if(i===6){let a=c.getContext('2d');a.translate(32,32);drawVoidJudge(a,0,false,64)}
+ else c.getContext('2d').drawImage(suitTile(i),0,0)
+ return '<img class="spr" alt="" src="'+c.toDataURL()+'">'
+ }
+ return sprite(type,type==='mob'?mob[i]:i)
+ }
+ const idx=scenes.indexOf(hdScene)
+ modal('hdLab','高清试装',
+ '<div class="hdbar"><div class="hdTabs">'+labels.map((n,i)=>'<button data-do="hdTab'+i+'" aria-pressed="'+(i===hdTab)+'">'+n+'</button>').join('')+'</div>'+
+ '<div class="hdsum">'+E.weapons[hdWeapon][0]+' · '+[...skins,'断冠骑士','永夜领主','虚界裁决者'][hdSkin]+' · '+(idx>=0?E.lords[idx]:hdScene==='weaver'?'裂隙织者':'骸灯祭司')+'</div>'+
+ '<div class="hdActions">'+btn('home','返回营地','secondary')+btn('hdRun','进入试战')+'</div></div>'+
+ '<p class="small center">'+[E.weapons[hdWeapon][2]+'　试战不存档。','点选服饰试穿，仅本场生效。','可携带三件，点选新道具会替换最早选中的一件。','点按查看效果。试战不附带遗物。','点按查看大图，祭司和织者可选为试战场景。','点选本场首领。第 200 层请从营地王座试玩进入。'][hdTab]+'</p>'+
+ '<div class="hdgrid">'+entries.map((n,i)=>'<button data-do="hdPick'+i+'" aria-pressed="'+curr.includes(i)+'">'+img(i)+'<span>'+n+'</span></button>').join('')+'</div>')
+}
+function hdAction(id){
+ if(id==='hdReturn'){home();hdTab=0;return hdCatalog()}
+ if(id==='hdRun'){
+  if(!practice)practice={g,hot,best,meta,level}
+  practice.hd=true;practice.scenario=hdScene
+  meta=E.copy(practice.meta);meta.skin=hdSkin;meta.weapon=hdWeapon;best=null
+  g=E.practiceScene(hdScene);g.weapon=hdWeapon;g.outfit=hdSkin;g.cap=3;g.bag=[...hdLoot];g.relics=[]
+  onTitle=false;$('#home').hidden=true;hot=false;until=0;lastRoom=-1;fx=null;preview=null;close();hud();sfx('open');return
+ }
+ if(id.startsWith('hdTab'))hdTab=+id.slice(5)
+ if(id.startsWith('hdPick')){
+ const k=+id.slice(6)
+ if(hdTab===0)hdWeapon=k
+ if(hdTab===1)hdSkin=k
+ if(hdTab===2){if(hdLoot.includes(k))hdLoot=hdLoot.filter(v=>v!==k);else hdLoot=[...hdLoot,k].slice(-3)}
+ if(hdTab===5)hdScene=['hammer','lord1','lord2','lord3','lord4'][k]
+ if(hdTab===3||hdTab===4){
+ const mob=hdTab===4,code=mob?'zashjkrnde'[k]:k
+ if(mob&&'ne'.includes(code))hdScene=code==='n'?'priest':'weaver'
+ return modal('hdInfo',mob?E.names[code]:E.relics[k][0],'<div class="hdzoom">'+sprite(mob?'mob':'r',code)+'</div><p class="center">'+(mob?('ne'.includes(code)?'已选为试战场景':'小怪 · 待机姿势'):E.relics[k][1])+'</p>'+btn('hdTab'+hdTab,'返回试装'))
+ }
+ }
+ let scroll=document.querySelector('.dialog').scrollTop;hdCatalog();document.querySelector('.dialog').scrollTop=0
+ if(id.startsWith('hdPick'))document.querySelector('.dialog').scrollTop=scroll
+}
 function menuAction(id){
+ if(id==='hdLab')hdTab=0;if(id.startsWith('hd'))return hdAction(id);
  if(id==='throne')return throneMenu()
  if(id.startsWith('throneDiff')){trialDifficulty=+id.slice(-1);return throneMenu()}
  if(id.startsWith('throne-'))return startThrone(id.slice(7))
@@ -325,7 +375,7 @@ function menuAction(id){
  if(id==='trialMenu'){trialMenu();return}
  if(id.startsWith('trial:')&&drills.some(([,list])=>list.some(([key])=>key===id.slice(6)))){
   if(!practice)practice={g,hot,best,meta,level};
-  practice.scenario=id.slice(6);
+  practice.hd=false;practice.scenario=id.slice(6);
   meta=E.copy(practice.meta);best=null;g=E.practiceScene(practice.scenario);onTitle=false;$('#home').hidden=true;hot=false;until=0;lastRoom=-1;fx=null;close();hud();sfx('open');return
  }
  if(id.startsWith('mode'))config(+id.slice(-1));
@@ -588,9 +638,9 @@ function drawWarningBadges(info){
 }
 
 function draw(t){
- let sceneBase=fx?.old||g,room=sceneBase.room,n=sceneBase.n,sz=(n+1)*32;if(lastRoom!==room||bg.width!==sz){const scale=sceneBase.eclipse||meta.skin===6?2:1
+ let sceneBase=fx?.old||g,room=sceneBase.room,n=sceneBase.n,sz=(n+1)*32;if(lastRoom!==room||bg.width!==sz){const scale=2
  bg.width=bg.height=sz;cv.width=cv.height=sz*scale
- cv.style.imageRendering=scale===2?'auto':'pixelated';ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;makeArt(bg.getContext('2d')).floor(room,n,sceneBase.zone);lastRoom=room}
+ cv.style.imageRendering='pixelated';ctx.setTransform(scale,0,0,scale,0,0);ctx.imageSmoothingEnabled=false;makeArt(bg.getContext('2d')).floor(room,n,sceneBase.zone);lastRoom=room}
  let seq=fx,el=seq?t-seq.start:0,scene=seq?seq.old:g;
  let shake=0,show=seq?seq.actions.filter(a=>a.t<=el):[];
  for(let a of show){if(!a.played){a.played=true;if(a.type==='hurt'){if(!a.id)sfx('hit')}else if(a.type!=='walk'||a.id===0)sfx(a.type);if(a.type==='attack'&&a.kind)enemyVoice(a.kind)}
@@ -791,7 +841,7 @@ function finish(){
 
 
 
- if(practice){modal('end',g.phase==='won'?'演练成功':'演练结束','<p class="center">本次 '+g.turn+' 步 · 剩 '+g.hp+' 心 · 不影响正式进度</p>'+btn('trial:'+practice.scenario,'再次练习')+btn('trialMenu','选择样板战','secondary')+btn('home','返回营地','secondary'));return}
+ if(practice){modal('end',g.phase==='won'?'演练成功':'演练结束','<p class="center">本次 '+g.turn+' 步 · 剩 '+g.hp+' 心 · 不影响正式进度</p>'+btn(practice.hd?'hdRun':'trial:'+practice.scenario,'再次练习')+(practice.hd?btn('hdReturn','返回试装','secondary'):btn('trialMenu','选择样板战','secondary'))+btn('home','返回营地','secondary'));return}
  let won=g.phase==='won',n=price.findIndex(v=>v>meta.total);
  modal('end',won?'凯旋 · '+E.modes[g.mode]:'止步 · 第 '+(g.room+1)+' 层',
  '<div class="center">'+(won?'封炉熄灭，石门外传来风声。':'致命伤 · '+(g.reason==='b'?bossTitle():causes[g.reason]||E.names[g.reason]||'地牢机关'))+'</div><div class="tally">'+g.kills+' 击杀　'+g.combo+' 连杀　+'+(g.income??g.coins)+' 旧币</div><p class="center small">本局花费 '+((g.income??g.coins)-g.coins)+' · 余额 '+g.coins+'</p><p class="center">'+g.turn+' 步　·　'+clock(g.elapsed)+'</p><p class="center small">累计 '+meta.total+' 枚旧币　'+(n<0?(meta.lords.length===5?'已解锁断冠骑士':'断冠骑士 · 首领 '+meta.lords.length+'/5'):'距「'+skins[n]+'」还差 '+(price[n]-meta.total)+' 枚')+'</p>'+
@@ -804,7 +854,7 @@ function wardrobe(){modal('skin','骑士服饰','<p class="center small">累计�
  const label=active?'已装备':!locked?'装备':i===5?'无尽 100 层':i===4?'首领 '+meta.lords.length+'/5':'累计 '+price[i]+' 旧币'
  return '<button class="choice look" data-do="wear'+i+'" aria-pressed="'+active+'" '+(locked?'disabled':'')+'><canvas width="30" height="30" aria-hidden="true"></canvas><span>'+name+(i===4?'<small class="crownBonus">进入首领房时护盾 +1</small>':i===5?'<small class="crownBonus">永夜汲取 · 每房一次<br>受伤时击杀敌人回复 1 心</small>':i===6?'<small class="crownBonus">虚界裁决 · 每位首领一次<br>首次有效踢击伤害 +2</small>':'')+'</span><small>'+label+'</small></button>'
  }).join('')+btn('back',onTitle?'返回营地':'返回游戏'))
- document.querySelectorAll('.look canvas').forEach((c,i)=>{if(i===6){c.width=c.height=64;const a=c.getContext('2d');a.translate(32,32);drawVoidJudge(a,0,false,64)}else makeArt(c.getContext('2d')).stamp(0,0,suits[i],dyes[i])})
+ document.querySelectorAll('.look canvas').forEach((c,i)=>{if(i===6){c.width=c.height=64;const a=c.getContext('2d');a.translate(32,32);drawVoidJudge(a,0,false,64)}else{c.width=c.height=64;c.getContext('2d').drawImage(suitTile(i),0,0)}})
 }
 function audioRow(id,mute,label){
  return '<div class="audio-row"><label for="'+id+'">'+label+'</label><input aria-label="'+label+'音量" id="'+id+'" type="range" min="0" max="100" value="'+meta[id]+'"><label class="audio-mute"><input type="checkbox" id="'+mute+'" '+(meta[mute]?'checked':'')+'> 静音</label></div>'
@@ -815,7 +865,7 @@ function pause(){
 
  modal('pause','暂停 · '+E.label(g)+(g.mod==='barrel'?' · 火药库':g.mod==='narrow'?' · 窄巷':g.mod==='hunt'?' · 狩猎':''),'<div class="center small">'+(g.throneTrial?'试玩 · 满锻造 · 全遗物 · 无奖励':practice?'练习局不计入存档':storage?'本机进度已保存':'存储不可用，请勿刷新')+'　·　'+clock(g.elapsed)+'</div>'+
  '<div class="audio-panel"><h3>声音</h3><p class="small">音乐 · '+Mix.status()+'　'+(meta.mute?'总静音已开启':'三路独立控制')+'</p>'+audioRow('vol','muteFx','音效')+audioRow('music','muteMusic','音乐')+audioRow('ambient','muteAmbient','环境')+'</div>'+'<div class="row"><label><input type="checkbox" id="noShake" '+(meta.noShake?'checked':'')+'> 关闭震屏</label></div><div class="row"><label><input id="quiet" type="checkbox" '+(meta.quiet?'checked':'')+'> 减少动态效果</label><label><input id="left" type="checkbox" '+(meta.left?'checked':'')+'> 左手模式</label></div>'+
- '<div class="row">'+(practice?'':btn('skin','外观与记录','secondary'))+btn('help','玩法图鉴','secondary')+'</div><div class="row">'+(g.throneTrial?btn('throne-'+g.throneTrial,'重新挑战','secondary')+btn('throne','选择首领','secondary'):practice?btn('trial:'+practice.scenario,'再次练习','secondary')+btn('trialMenu','切换练习','secondary'):btn('confirm','重新开局','secondary')+btn('teach','重玩教学','secondary'))+'</div>'+btn('back','继续游戏')+btn('home',g.throneTrial?'退出试玩':practice?'退出练习':'保存并返回营地'))
+ '<div class="row">'+(practice?'':btn('skin','外观与记录','secondary'))+btn('help','玩法图鉴','secondary')+'</div><div class="row">'+(g.throneTrial?btn('throne-'+g.throneTrial,'重新挑战','secondary')+btn('throne','选择首领','secondary'):practice?btn(practice.hd?'hdRun':'trial:'+practice.scenario,'再次练习','secondary')+(practice.hd?btn('hdReturn','返回试装','secondary'):btn('trialMenu','切换练习','secondary')):btn('confirm','重新开局','secondary')+btn('teach','重玩教学','secondary'))+'</div>'+btn('back','继续游戏')+btn('home',g.throneTrial?'退出试玩':practice?'退出练习':'保存并返回营地'))
 }
 const guides={
  z:'贴身抓击。踢向墙角或地刺。',a:'正面横扫，侧移诱发友伤。',s:'直线射击，让怪物替你挡箭。',h:'金弧挡正面踢击，盾击后三回合可反击。',

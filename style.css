@@ -91,3 +91,57 @@
  #hint{height:44px;min-height:44px;max-height:44px;width:94vw;justify-self:center}
  #status{width:94vw;justify-self:center}
 }
+
+@media (orientation:landscape) and (max-height:550px),(orientation:landscape) and (pointer:coarse){
+body{--edge:max(3px,env(safe-area-inset-left),env(safe-area-inset-right));--foot:max(8px,env(safe-area-inset-bottom));--size:min(100dvh - 10px,100vw - 284px - 2 * var(--edge));--col:min(228px,(100vw - var(--size))/2 - var(--edge) - 6px);--in:calc((100vw - var(--size) - 2 * var(--col))/4 + var(--edge)/2);--k:clamp(44px,min((var(--col) - 12px)/3,15dvh),64px)}
+main{margin:0 auto}header{left:var(--in);right:var(--in);top:clamp(3px,2dvh,10px)}.logo{font-size:clamp(16px,2.3vw,20px)}
+#controls{display:contents}
+body #status,body #hint,body .pad,body #quick{position:fixed;transform:none;width:var(--col)}
+body #status,body.left #status{left:var(--in);right:auto;top:clamp(50px,16dvh,68px)}
+body #hint,body.left #hint{right:var(--in);left:auto;top:clamp(50px,16dvh,68px);bottom:auto;border:1px solid #344359}
+#hintText{font-size:clamp(12px,1.6vw,14px)}#legend{font-size:10px}
+body .pad,body.left .pad{left:var(--in);right:auto;top:auto;bottom:max(var(--foot),8dvh);grid-template-columns:repeat(3,var(--k));grid-template-rows:repeat(3,var(--k));gap:6px}
+.pad button{width:var(--k);height:var(--k);min-width:44px;min-height:44px;touch-action:none}.pad button svg{width:26px;height:26px}
+#quick{right:var(--in);bottom:max(var(--foot),9dvh);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 5px}
+#quick button{width:100%;min-width:0;font-size:clamp(12px,1.6vw,14px);padding:2px;gap:3px}
+#quick .quick-pack,#quick .quick-relic{grid-column:span 3;grid-row:1;flex-direction:row;height:clamp(44px,15dvh,60px)}
+#quick .quick-pack{font-size:12px}#quick .quick-relic{color:#dbc2ff;border-color:#7f6a96}
+#quick .quick-slot,#quick [data-quick=item2]{display:flex;grid-column:span 2;grid-row:2;height:clamp(78px,26dvh,106px)}
+#quick[data-count="2"] .quick-slot{grid-column:span 3}
+#quick[data-count="1"] .quick-slot,#quick .emptyBag{grid-column:1/-1}
+#quick .emptyBag{display:grid;place-items:center;height:80px;background:#10172599;border:1px dashed #524e56}
+#quick .quick-slot b{display:block}#quick .quick-slot .spr{width:clamp(26px,8dvh,36px);height:clamp(26px,8dvh,36px)}
+#quick .free{color:#84e2ba}#quick .step{color:#ffbe83}
+body.boss-room{--k:clamp(44px,min((var(--col) - 12px)/3,(100dvh - 224px)/3),64px)}
+body.boss-room .pad{bottom:var(--foot)}
+}
+@media (orientation:landscape) and (max-height:380px){
+#status .bar{min-height:48px;padding:2px;gap:1px}#status .location small{display:none}#status{gap:2px}#bossHud{padding:2px}
+body .pad,body.left .pad,#quick{bottom:var(--foot)}#quick .quick-pack .spr{display:none}
+}
+@media (orientation:landscape) and (max-width:700px){
+body .pad,body.left .pad{gap:2px}
+#quick{column-gap:2px}
+#quick button{font-size:11px;padding:1px}
+#status .bar{padding:2px}
+#hint{padding:3px}
+#legend{font-size:9px}
+header nav{gap:2px}#quick .quick-pack .spr{display:none}
+.logo{letter-spacing:1px}
+}
+
+
+#home .entry[data-do=hdLab]{color:#b7fff6;background:#11303a;border-color:#64bfb2}
+.dialog[data-screen=hdLab]{width:min(94vw,690px);max-height:94dvh;overflow:auto;padding:12px}
+.hdbar{position:sticky;top:-12px;background:#111b2b;z-index:5;padding:6px 0}
+.hdTabs,.hdActions,.hdgrid{display:grid;gap:5px;grid-template-columns:repeat(6,1fr)}
+.hdActions{grid-template-columns:1fr 1fr}
+.hdgrid{grid-template-columns:repeat(auto-fit,minmax(89px,1fr))}
+.hdgrid button,.hdTabs button,.hdActions button{margin:0!important;padding:3px!important;min-width:0!important;font-size:14px}
+.hdgrid button,.hdTabs button{background:#1c2637;border:1px solid #44536a;color:#ebd7b5;border-radius:6px}
+.hdgrid button[aria-pressed=true],.hdTabs button[aria-pressed=true]{border-color:#f9bc5f;background:#503523;color:#ffe09b}
+.hdgrid .spr,.hdzoom .spr{display:block;margin:4px auto;width:64px;height:64px;image-rendering:pixelated}
+.hdzoom .spr{width:128px;height:128px}
+.hdsum{font-size:13px;text-align:center;color:#abf6e7;padding:5px}
+@media(orientation:landscape) and (max-height:500px){.dialog[data-screen=hdLab] h2{display:none}.hdbar{display:grid;grid-template-columns:1.5fr 1fr;gap:4px}.hdsum{grid-column:1/-1;grid-row:2;padding:1px}.hdTabs button{font-size:13px}}
+
